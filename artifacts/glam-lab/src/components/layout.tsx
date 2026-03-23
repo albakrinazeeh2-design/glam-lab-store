@@ -1,21 +1,35 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, Heart, Search, User, Menu, X, Phone } from "lucide-react";
-import { useState, useEffect } from "react";
+import { ShoppingBag, Heart, Search, User, Menu, X, Phone, LogIn, LogOut, LayoutDashboard } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "@/hooks/use-session";
 import { useWishlist } from "@/hooks/use-wishlist";
 import { useGetCart } from "@workspace/api-client-react";
+import { useAuth } from "@/hooks/use-auth";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   
   const sessionId = useSession();
   const { wishlist } = useWishlist();
+  const { user, logout } = useAuth();
   
   const { data: cartData } = useGetCart({ sessionId });
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);
@@ -111,6 +125,55 @@ export function Layout({ children }: { children: ReactNode }) {
                 </span>
               )}
             </Link>
+
+            {/* Login / User Menu */}
+            {user ? (
+              <div className="relative" ref={userMenuRef}>
+                <button
+                  onClick={() => setUserMenuOpen(v => !v)}
+                  className="flex items-center gap-2 bg-primary/10 hover:bg-primary/20 text-primary rounded-full px-3 py-1.5 transition-colors"
+                >
+                  <User className="w-4 h-4" />
+                  <span className="text-xs font-semibold hidden sm:block max-w-[80px] truncate">{user.name}</span>
+                </button>
+                <AnimatePresence>
+                  {userMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -8 }}
+                      className="absolute left-0 top-full mt-2 w-48 bg-card border rounded-2xl shadow-lg shadow-black/10 overflow-hidden z-50"
+                    >
+                      <div className="px-4 py-3 border-b bg-muted/30">
+                        <p className="text-xs font-bold text-foreground truncate">{user.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{user.email}</p>
+                      </div>
+                      {(user.role === "admin" || user.role === "employee") && (
+                        <Link href="/admin" onClick={() => setUserMenuOpen(false)}
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-muted/50 transition-colors">
+                          <LayoutDashboard className="w-4 h-4 text-primary" />
+                          لوحة الإدارة
+                        </Link>
+                      )}
+                      <button
+                        onClick={() => { logout(); setUserMenuOpen(false); }}
+                        className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        تسجيل الخروج
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <Link href="/login"
+                className="flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-white text-xs font-semibold px-3 py-1.5 rounded-full transition-colors shadow-sm"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span className="hidden sm:block">دخول</span>
+              </Link>
+            )}
           </div>
         </div>
       </header>
@@ -153,8 +216,31 @@ export function Layout({ children }: { children: ReactNode }) {
                   </Link>
                 ))}
               </nav>
-              <div className="mt-auto pt-6 border-t border-border">
-                <p className="text-sm text-muted-foreground mb-4">لنبقى على تواصل</p>
+              <div className="mt-auto pt-6 border-t border-border space-y-3">
+                {user ? (
+                  <div className="bg-primary/5 rounded-xl p-3">
+                    <p className="text-sm font-bold text-foreground">{user.name}</p>
+                    <p className="text-xs text-muted-foreground mb-2">{user.email}</p>
+                    {(user.role === "admin" || user.role === "employee") && (
+                      <Link href="/admin" onClick={() => setMobileMenuOpen(false)}
+                        className="flex items-center gap-2 text-sm text-primary font-medium mb-2">
+                        <LayoutDashboard className="w-4 h-4" />
+                        لوحة الإدارة
+                      </Link>
+                    )}
+                    <button onClick={() => { logout(); setMobileMenuOpen(false); }}
+                      className="w-full flex items-center justify-center gap-2 text-sm text-destructive border border-destructive/30 py-2 rounded-lg hover:bg-destructive/10 transition-colors">
+                      <LogOut className="w-4 h-4" />
+                      تسجيل الخروج
+                    </button>
+                  </div>
+                ) : (
+                  <Link href="/login" onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center justify-center gap-2 bg-primary text-white py-3 rounded-xl font-bold">
+                    <LogIn className="w-5 h-5" />
+                    تسجيل الدخول
+                  </Link>
+                )}
                 <a href="https://wa.me/970595306986" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-bold">
                   <Phone className="w-5 h-5" />
                   تحدث إلينا - واتساب
