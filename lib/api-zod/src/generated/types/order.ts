@@ -12,6 +12,7 @@ export interface Order {
   customerName: string;
   phone: string;
   address: string;
+  notes?: string;
   items: CartItem[];
   total: number;
   status: string;

@@ -9,8 +9,18 @@ export interface HealthStatus {
   status: string;
 }
 
+export interface DeleteResponse {
+  success: boolean;
+}
+
 export interface Category {
   id: number;
+  name: string;
+  slug: string;
+  icon?: string;
+}
+
+export interface CategoryInput {
   name: string;
   slug: string;
   icon?: string;
@@ -33,6 +43,21 @@ export interface Product {
   inStock: boolean;
   rating?: number;
   reviewCount?: number;
+}
+
+export interface ProductInput {
+  name: string;
+  description?: string;
+  price: number;
+  originalPrice?: number;
+  imageUrl: string;
+  images?: string[];
+  categoryId: number;
+  sizes: string[];
+  colors?: string[];
+  isNew?: boolean;
+  onSale?: boolean;
+  inStock?: boolean;
 }
 
 export interface CartItem {
@@ -68,15 +93,37 @@ export interface CreateOrderRequest {
   notes?: string;
 }
 
+export interface UpdateOrderStatusRequest {
+  status: string;
+}
+
 export interface Order {
   id: number;
   customerName: string;
   phone: string;
   address: string;
+  notes?: string;
   items: CartItem[];
   total: number;
   status: string;
   createdAt: string;
+}
+
+export interface AdminStats {
+  totalOrders: number;
+  pendingOrders: number;
+  totalProducts: number;
+  totalRevenue: number;
+  recentOrders: Order[];
+}
+
+export interface AdminLoginRequest {
+  password: string;
+}
+
+export interface AdminLoginResponse {
+  success: boolean;
+  token: string;
 }
 
 export type ListProductsParams = {

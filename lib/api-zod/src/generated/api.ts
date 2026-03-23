@@ -8,7 +8,6 @@
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -46,6 +45,24 @@ export const ListProductsResponseItem = zod.object({
 export const ListProductsResponse = zod.array(ListProductsResponseItem);
 
 /**
+ * @summary Create a product
+ */
+export const CreateProductBody = zod.object({
+  name: zod.string(),
+  description: zod.string().optional(),
+  price: zod.number(),
+  originalPrice: zod.number().optional(),
+  imageUrl: zod.string(),
+  images: zod.array(zod.string()).optional(),
+  categoryId: zod.number(),
+  sizes: zod.array(zod.string()),
+  colors: zod.array(zod.string()).optional(),
+  isNew: zod.boolean().optional(),
+  onSale: zod.boolean().optional(),
+  inStock: zod.boolean().optional(),
+});
+
+/**
  * @summary Get a product by ID
  */
 export const GetProductParams = zod.object({
@@ -72,6 +89,58 @@ export const GetProductResponse = zod.object({
 });
 
 /**
+ * @summary Update a product
+ */
+export const UpdateProductParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateProductBody = zod.object({
+  name: zod.string(),
+  description: zod.string().optional(),
+  price: zod.number(),
+  originalPrice: zod.number().optional(),
+  imageUrl: zod.string(),
+  images: zod.array(zod.string()).optional(),
+  categoryId: zod.number(),
+  sizes: zod.array(zod.string()),
+  colors: zod.array(zod.string()).optional(),
+  isNew: zod.boolean().optional(),
+  onSale: zod.boolean().optional(),
+  inStock: zod.boolean().optional(),
+});
+
+export const UpdateProductResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  description: zod.string().optional(),
+  price: zod.number(),
+  originalPrice: zod.number().optional(),
+  imageUrl: zod.string(),
+  images: zod.array(zod.string()).optional(),
+  categoryId: zod.number(),
+  categoryName: zod.string().optional(),
+  sizes: zod.array(zod.string()),
+  colors: zod.array(zod.string()).optional(),
+  isNew: zod.boolean(),
+  onSale: zod.boolean(),
+  inStock: zod.boolean(),
+  rating: zod.number().optional(),
+  reviewCount: zod.number().optional(),
+});
+
+/**
+ * @summary Delete a product
+ */
+export const DeleteProductParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteProductResponse = zod.object({
+  success: zod.boolean(),
+});
+
+/**
  * @summary List all categories
  */
 export const ListCategoriesResponseItem = zod.object({
@@ -81,6 +150,46 @@ export const ListCategoriesResponseItem = zod.object({
   icon: zod.string().optional(),
 });
 export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem);
+
+/**
+ * @summary Create a category
+ */
+export const CreateCategoryBody = zod.object({
+  name: zod.string(),
+  slug: zod.string(),
+  icon: zod.string().optional(),
+});
+
+/**
+ * @summary Update a category
+ */
+export const UpdateCategoryParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateCategoryBody = zod.object({
+  name: zod.string(),
+  slug: zod.string(),
+  icon: zod.string().optional(),
+});
+
+export const UpdateCategoryResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  slug: zod.string(),
+  icon: zod.string().optional(),
+});
+
+/**
+ * @summary Delete a category
+ */
+export const DeleteCategoryParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeleteCategoryResponse = zod.object({
+  success: zod.boolean(),
+});
 
 /**
  * @summary Get cart items
@@ -163,6 +272,33 @@ export const RemoveFromCartResponse = zod.object({
 });
 
 /**
+ * @summary List all orders (admin)
+ */
+export const ListOrdersResponseItem = zod.object({
+  id: zod.number(),
+  customerName: zod.string(),
+  phone: zod.string(),
+  address: zod.string(),
+  notes: zod.string().optional(),
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      productId: zod.number(),
+      productName: zod.string(),
+      productImage: zod.string(),
+      price: zod.number(),
+      size: zod.string(),
+      color: zod.string().optional(),
+      quantity: zod.number(),
+    }),
+  ),
+  total: zod.number(),
+  status: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListOrdersResponse = zod.array(ListOrdersResponseItem);
+
+/**
  * @summary Place an order
  */
 export const CreateOrderBody = zod.object({
@@ -171,4 +307,84 @@ export const CreateOrderBody = zod.object({
   phone: zod.string(),
   address: zod.string(),
   notes: zod.string().optional(),
+});
+
+/**
+ * @summary Update order status
+ */
+export const UpdateOrderStatusParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateOrderStatusBody = zod.object({
+  status: zod.string(),
+});
+
+export const UpdateOrderStatusResponse = zod.object({
+  id: zod.number(),
+  customerName: zod.string(),
+  phone: zod.string(),
+  address: zod.string(),
+  notes: zod.string().optional(),
+  items: zod.array(
+    zod.object({
+      id: zod.number(),
+      productId: zod.number(),
+      productName: zod.string(),
+      productImage: zod.string(),
+      price: zod.number(),
+      size: zod.string(),
+      color: zod.string().optional(),
+      quantity: zod.number(),
+    }),
+  ),
+  total: zod.number(),
+  status: zod.string(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Get admin dashboard statistics
+ */
+export const GetAdminStatsResponse = zod.object({
+  totalOrders: zod.number(),
+  pendingOrders: zod.number(),
+  totalProducts: zod.number(),
+  totalRevenue: zod.number(),
+  recentOrders: zod.array(
+    zod.object({
+      id: zod.number(),
+      customerName: zod.string(),
+      phone: zod.string(),
+      address: zod.string(),
+      notes: zod.string().optional(),
+      items: zod.array(
+        zod.object({
+          id: zod.number(),
+          productId: zod.number(),
+          productName: zod.string(),
+          productImage: zod.string(),
+          price: zod.number(),
+          size: zod.string(),
+          color: zod.string().optional(),
+          quantity: zod.number(),
+        }),
+      ),
+      total: zod.number(),
+      status: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Admin login
+ */
+export const AdminLoginBody = zod.object({
+  password: zod.string(),
+});
+
+export const AdminLoginResponse = zod.object({
+  success: zod.boolean(),
+  token: zod.string(),
 });

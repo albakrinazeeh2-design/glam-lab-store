@@ -15,10 +15,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const sessionId = useSession();
   const { wishlist } = useWishlist();
   
-  const { data: cartData } = useGetCart(
-    { sessionId }, 
-    { query: { enabled: !!sessionId, staleTime: 1000 * 60 } }
-  );
+  const { data: cartData } = useGetCart({ sessionId });
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 20);

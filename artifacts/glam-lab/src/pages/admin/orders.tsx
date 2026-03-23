@@ -1,0 +1,268 @@
+import { useState } from "react";
+import { AdminLayout } from "@/components/admin/admin-layout";
+import { 
+  useListOrders, 
+  useUpdateOrderStatus,
+  getListOrdersQueryKey
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { LoadingScreen } from "@/components/ui/loading-screen";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
+import { Search, ChevronDown, Package, MapPin, Phone, User } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import type { Order } from "@workspace/api-client-react";
+
+const STATUSES = [
+  { value: "pending", label: "قيد الانتظار", class: "bg-yellow-50 text-yellow-700 border-yellow-200" },
+  { value: "processing", label: "جاري التجهيز", class: "bg-blue-50 text-blue-700 border-blue-200" },
+  { value: "shipped", label: "تم الشحن", class: "bg-purple-50 text-purple-700 border-purple-200" },
+  { value: "delivered", label: "تم التسليم", class: "bg-green-50 text-green-700 border-green-200" },
+  { value: "cancelled", label: "ملغي", class: "bg-red-50 text-red-700 border-red-200" },
+];
+
+export default function AdminOrders() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  
+  const { data: orders, isLoading } = useListOrders();
+  
+  const updateStatusMutation = useUpdateOrderStatus({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+        toast({ title: "تم تحديث حالة الطلب بنجاح" });
+      }
+    }
+  });
+
+  const handleStatusChange = (orderId: number, newStatus: string) => {
+    updateStatusMutation.mutate({ id: orderId, data: { status: newStatus } });
+  };
+
+  const filteredOrders = orders?.filter(order => 
+    order.customerName.includes(searchTerm) || 
+    order.phone.includes(searchTerm) || 
+    order.id.toString().includes(searchTerm)
+  );
+
+  if (isLoading) {
+    return <AdminLayout><LoadingScreen /></AdminLayout>;
+  }
+
+  const getStatusConfig = (statusValue: string) => {
+    return STATUSES.find(s => s.value === statusValue) || STATUSES[0];
+  };
+
+  return (
+    <AdminLayout>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-3xl font-bold font-heading">إدارة الطلبات</h2>
+          <p className="text-muted-foreground mt-1">تتبع وعالج طلبات العملاء بكل سهولة.</p>
+        </div>
+
+        <div className="bg-card rounded-2xl shadow-sm border border-border/50 p-4">
+           <div className="relative max-w-md">
+             <Search className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+             <Input 
+               placeholder="ابحث برقم الطلب، اسم العميل، رقم الهاتف..." 
+               className="pr-10 rounded-xl bg-secondary/50 border-transparent focus:bg-background"
+               value={searchTerm}
+               onChange={(e) => setSearchTerm(e.target.value)}
+             />
+           </div>
+        </div>
+
+        <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-sm">
+              <thead className="bg-secondary/50 text-muted-foreground">
+                <tr>
+                  <th className="px-6 py-4 font-medium">رقم الطلب</th>
+                  <th className="px-6 py-4 font-medium">العميل</th>
+                  <th className="px-6 py-4 font-medium">التاريخ</th>
+                  <th className="px-6 py-4 font-medium">المنتجات</th>
+                  <th className="px-6 py-4 font-medium">المبلغ الإجمالي</th>
+                  <th className="px-6 py-4 font-medium">الحالة</th>
+                  <th className="px-6 py-4 font-medium w-32">تفاصيل</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y border-t">
+                {filteredOrders?.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                      لا توجد طلبات متطابقة
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOrders?.map((order) => {
+                    const statusConfig = getStatusConfig(order.status);
+                    return (
+                      <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-6 py-4 font-bold text-foreground">#{order.id}</td>
+                        <td className="px-6 py-4">
+                          <p className="font-bold">{order.customerName}</p>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1" dir="ltr">
+                            {order.phone}
+                          </p>
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString('ar-EG', {
+                            year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: 'numeric'
+                          })}
+                        </td>
+                        <td className="px-6 py-4">
+                          <Badge variant="secondary" className="font-normal rounded-md">
+                            {order.items.reduce((acc, item) => acc + item.quantity, 0)} قطع
+                          </Badge>
+                        </td>
+                        <td className="px-6 py-4 font-bold text-primary">{order.total} ر.س</td>
+                        <td className="px-6 py-4">
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="outline" size="sm" className={`h-8 rounded-full border px-3 gap-2 ${statusConfig.class}`}>
+                                {statusConfig.label}
+                                <ChevronDown className="w-3 h-3 opacity-50" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="rounded-xl min-w-[150px]">
+                              {STATUSES.map(s => (
+                                <DropdownMenuItem 
+                                  key={s.value}
+                                  onClick={() => handleStatusChange(order.id, s.value)}
+                                  className={`rounded-lg cursor-pointer my-1 ${s.value === order.status ? 'bg-primary/10 font-bold text-primary' : ''}`}
+                                >
+                                  {s.label}
+                                </DropdownMenuItem>
+                              ))}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </td>
+                        <td className="px-6 py-4">
+                          <Button variant="ghost" size="sm" className="h-8 rounded-lg text-primary hover:text-primary hover:bg-primary/10" onClick={() => setSelectedOrder(order)}>
+                            عرض التفاصيل
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Order Details Modal */}
+        <Dialog open={!!selectedOrder} onOpenChange={(open) => !open && setSelectedOrder(null)}>
+          <DialogContent dir="rtl" className="sm:max-w-[600px] p-0 overflow-hidden bg-card">
+            {selectedOrder && (
+              <>
+                <div className="px-6 py-4 border-b bg-muted/20 flex justify-between items-center">
+                  <DialogTitle className="text-xl font-bold font-heading">
+                    تفاصيل الطلب #{selectedOrder.id}
+                  </DialogTitle>
+                  <Badge variant="outline" className={getStatusConfig(selectedOrder.status).class}>
+                    {getStatusConfig(selectedOrder.status).label}
+                  </Badge>
+                </div>
+                
+                <div className="px-6 py-6 max-h-[70vh] overflow-y-auto space-y-6">
+                  
+                  {/* Customer Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-secondary/30 p-4 rounded-2xl border border-border/50">
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-3">
+                        <User className="w-5 h-5 text-muted-foreground mt-0.5" />
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">اسم العميل</p>
+                          <p className="font-bold text-foreground">{selectedOrder.customerName}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <Phone className="w-5 h-5 text-muted-foreground mt-0.5" />
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">رقم الجوال</p>
+                          <p className="font-bold text-foreground" dir="ltr">{selectedOrder.phone}</p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <div className="flex items-start gap-3">
+                        <MapPin className="w-5 h-5 text-muted-foreground mt-0.5" />
+                        <div>
+                          <p className="text-xs text-muted-foreground font-medium">عنوان التوصيل</p>
+                          <p className="font-bold text-foreground text-sm">{selectedOrder.address}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {selectedOrder.notes && (
+                    <div>
+                      <h4 className="font-bold text-sm mb-2 text-muted-foreground">ملاحظات العميل</h4>
+                      <p className="bg-yellow-50 text-yellow-900 p-3 rounded-xl text-sm border border-yellow-200">
+                        {selectedOrder.notes}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Order Items */}
+                  <div>
+                    <h4 className="font-bold text-lg mb-4 flex items-center gap-2">
+                      <Package className="w-5 h-5 text-primary" />
+                      المنتجات المطلوبة
+                    </h4>
+                    <div className="space-y-3">
+                      {selectedOrder.items.map((item, idx) => (
+                        <div key={idx} className="flex items-center gap-4 p-3 rounded-xl border border-border/50 bg-background hover:border-primary/30 transition-colors">
+                          <div className="w-16 h-16 rounded-lg bg-secondary overflow-hidden shrink-0">
+                            <img src={item.productImage} alt={item.productName} className="w-full h-full object-cover" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h5 className="font-bold text-sm truncate">{item.productName}</h5>
+                            <div className="flex flex-wrap gap-2 mt-1 text-xs text-muted-foreground">
+                              <span>المقاس: {item.size}</span>
+                              {item.color && <span>اللون: {item.color}</span>}
+                              <span>الكمية: {item.quantity}</span>
+                            </div>
+                          </div>
+                          <div className="font-bold text-primary whitespace-nowrap">
+                            {Number(item.price) * item.quantity} ر.س
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Total */}
+                  <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/20 mt-6">
+                    <span className="font-bold text-lg">الإجمالي الكلي:</span>
+                    <span className="font-bold text-2xl text-primary">{selectedOrder.total} ر.س</span>
+                  </div>
+
+                </div>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
+
+      </div>
+    </AdminLayout>
+  );
+}

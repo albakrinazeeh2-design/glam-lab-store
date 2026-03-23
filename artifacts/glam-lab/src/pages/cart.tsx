@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function CartPage() {
   const sessionId = useSession();
-  const { data: cart, isLoading } = useGetCart({ sessionId }, { query: { enabled: !!sessionId } });
+  const { data: cart, isLoading } = useGetCart({ sessionId });
   const queryClient = useQueryClient();
   const { toast } = useToast();
 

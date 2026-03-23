@@ -12,9 +12,9 @@ import { useCallback } from "react";
 export default function Home() {
   const [heroRef, heroApi] = useEmblaCarousel({ loop: true, direction: 'rtl' }, [Autoplay()]);
 
-  const { data: newProducts, isLoading: newLoading } = useListProducts({ isNew: true }, { query: { staleTime: 60000 } });
-  const { data: saleProducts, isLoading: saleLoading } = useListProducts({ onSale: true }, { query: { staleTime: 60000 } });
-  const { data: categories, isLoading: catLoading } = useListCategories({ query: { staleTime: 60000 } });
+  const { data: newProducts, isLoading: newLoading } = useListProducts({ isNew: true });
+  const { data: saleProducts, isLoading: saleLoading } = useListProducts({ onSale: true });
+  const { data: categories, isLoading: catLoading } = useListCategories();
 
   const scrollPrev = useCallback(() => heroApi && heroApi.scrollPrev(), [heroApi]);
   const scrollNext = useCallback(() => heroApi && heroApi.scrollNext(), [heroApi]);
