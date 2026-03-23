@@ -125,7 +125,7 @@ export default function CartPage() {
                   </div>
                   
                   <div className="text-xl font-bold text-primary font-heading mt-4">
-                    {item.price * item.quantity} ر.س
+                    {item.price * item.quantity} ₪
                   </div>
                 </div>
               </div>
@@ -139,7 +139,7 @@ export default function CartPage() {
               
               <div className="flex justify-between items-center mb-4 text-muted-foreground">
                 <span>المجموع الفرعي ({cart.itemCount} منتج)</span>
-                <span>{cart.total} ر.س</span>
+                <span>{cart.total} ₪</span>
               </div>
               <div className="flex justify-between items-center mb-6 text-muted-foreground">
                 <span>رسوم التوصيل</span>
@@ -148,7 +148,7 @@ export default function CartPage() {
               
               <div className="flex justify-between items-center border-t border-border pt-4 mb-8">
                 <span className="font-bold text-lg">الإجمالي</span>
-                <span className="text-2xl font-bold text-primary font-heading">{cart.total} ر.س</span>
+                <span className="text-2xl font-bold text-primary font-heading">{cart.total} ₪</span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">

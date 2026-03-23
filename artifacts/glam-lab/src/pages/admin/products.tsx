@@ -44,7 +44,7 @@ const productSchema = z.object({
   description: z.string().optional(),
   price: z.coerce.number().min(0.01, "السعر مطلوب ويجب أن يكون أكبر من 0"),
   originalPrice: z.coerce.number().optional().or(z.literal("").transform(() => undefined)),
-  imageUrl: z.string().url("رابط الصورة غير صالح"),
+  imageUrl: z.string().min(1, "الصورة مطلوبة"),
   categoryId: z.coerce.number().min(1, "الفئة مطلوبة"),
   sizesString: z.string().min(1, "المقاسات مطلوبة"),
   colorsString: z.string().optional(),
@@ -96,8 +96,21 @@ export default function AdminProducts() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [extraImages, setExtraImages] = useState<string[]>([]);
 
-  const { register, handleSubmit, control, reset, formState: { errors } } = useForm<ProductFormData>({
+  async function uploadImage(file: File): Promise<string> {
+    const res = await fetch(`${import.meta.env.BASE_URL}api/storage/uploads/request-url`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    });
+    const { uploadURL, objectPath } = await res.json();
+    await fetch(uploadURL, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+    return `${import.meta.env.BASE_URL}api/storage${objectPath}`;
+  }
+
+  const { register, handleSubmit, control, reset, setValue, watch, formState: { errors } } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
     defaultValues: {
       isNew: false,
@@ -108,6 +121,7 @@ export default function AdminProducts() {
 
   const openAddForm = () => {
     setEditingProduct(null);
+    setExtraImages([]);
     reset({ 
       name: "", description: "", price: 0, originalPrice: undefined, imageUrl: "", categoryId: 0,
       sizesString: "", colorsString: "", isNew: false, onSale: false, inStock: true
@@ -117,6 +131,7 @@ export default function AdminProducts() {
 
   const openEditForm = (product: Product) => {
     setEditingProduct(product);
+    setExtraImages(product.images?.filter(img => img !== product.imageUrl) ?? []);
     reset({ 
       name: product.name, 
       description: product.description || "", 
@@ -134,11 +149,13 @@ export default function AdminProducts() {
   };
 
   const onSubmit = (data: ProductFormData) => {
+    const allImages = [data.imageUrl, ...extraImages.filter(img => img !== data.imageUrl)];
     const payload = {
       ...data,
       sizes: data.sizesString.split(",").map(s => s.trim()).filter(Boolean),
       colors: data.colorsString ? data.colorsString.split(",").map(s => s.trim()).filter(Boolean) : [],
       originalPrice: data.originalPrice || undefined,
+      images: allImages,
     };
     
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -218,9 +235,9 @@ export default function AdminProducts() {
                         <Badge variant="secondary" className="font-normal rounded-md">{product.categoryName}</Badge>
                       </td>
                       <td className="px-6 py-3">
-                        <div className="font-bold text-primary">{product.price} ر.س</div>
+                        <div className="font-bold text-primary">{product.price} ₪</div>
                         {product.originalPrice && (
-                          <div className="text-xs text-muted-foreground line-through">{product.originalPrice} ر.س</div>
+                          <div className="text-xs text-muted-foreground line-through">{product.originalPrice} ₪</div>
                         )}
                       </td>
                       <td className="px-6 py-3">
@@ -286,7 +303,7 @@ export default function AdminProducts() {
 
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-sm font-bold">السعر (ر.س) <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-bold">السعر (₪) <span className="text-red-500">*</span></label>
                         <Input type="number" step="0.01" {...register("price")} placeholder="0.00" className="rounded-xl" dir="ltr" />
                         {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
                       </div>
@@ -301,10 +318,68 @@ export default function AdminProducts() {
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <label className="text-sm font-bold flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4" /> رابط الصورة <span className="text-red-500">*</span>
+                        <ImageIcon className="w-4 h-4" /> الصورة الرئيسية <span className="text-red-500">*</span>
                       </label>
-                      <Input {...register("imageUrl")} placeholder="https://..." className="rounded-xl" dir="ltr" />
+                      {/* Image preview */}
+                      {watch("imageUrl") && (
+                        <div className="relative w-full h-32 rounded-xl overflow-hidden border bg-muted/20">
+                          <img src={watch("imageUrl")} alt="preview" className="w-full h-full object-contain" />
+                          <button type="button" onClick={() => setValue("imageUrl", "")} className="absolute top-1 left-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-black/70">×</button>
+                        </div>
+                      )}
+                      {/* Upload button */}
+                      <div className="flex gap-2">
+                        <label className={`flex-1 flex items-center justify-center gap-2 border-2 border-dashed rounded-xl py-2.5 text-sm cursor-pointer transition-colors ${uploading ? "opacity-50 cursor-not-allowed" : "hover:border-primary hover:text-primary"}`}>
+                          <ImageIcon className="w-4 h-4" />
+                          {uploading ? "جاري الرفع..." : "رفع صورة"}
+                          <input type="file" accept="image/*" className="hidden" disabled={uploading}
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploading(true);
+                              try {
+                                const url = await uploadImage(file);
+                                setValue("imageUrl", url, { shouldValidate: true });
+                              } catch { toast({ title: "فشل رفع الصورة", variant: "destructive" }); }
+                              finally { setUploading(false); e.target.value = ""; }
+                            }}
+                          />
+                        </label>
+                      </div>
+                      {/* OR URL input */}
+                      <Input {...register("imageUrl")} placeholder="أو أدخل رابط الصورة https://..." className="rounded-xl text-xs" dir="ltr" />
                       {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
+                    </div>
+
+                    {/* Additional images */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold flex items-center gap-2">
+                        <ImageIcon className="w-4 h-4" /> صور إضافية
+                        <span className="text-xs font-normal text-muted-foreground">(اختياري - أكثر من صورة)</span>
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {extraImages.map((img, i) => (
+                          <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border bg-muted/20">
+                            <img src={img} alt="" className="w-full h-full object-cover" />
+                            <button type="button" onClick={() => setExtraImages(ex => ex.filter((_, idx) => idx !== i))}
+                              className="absolute top-0 left-0 bg-black/50 text-white w-4 h-4 flex items-center justify-center text-xs hover:bg-black/70">×</button>
+                          </div>
+                        ))}
+                        <label className={`w-16 h-16 border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer hover:border-primary text-muted-foreground hover:text-primary text-2xl transition-colors ${uploading ? "opacity-50" : ""}`}>
+                          +
+                          <input type="file" accept="image/*" className="hidden" multiple disabled={uploading}
+                            onChange={async (e) => {
+                              const files = Array.from(e.target.files ?? []);
+                              setUploading(true);
+                              try {
+                                const urls = await Promise.all(files.map(uploadImage));
+                                setExtraImages(ex => [...ex, ...urls]);
+                              } catch { toast({ title: "فشل رفع الصور", variant: "destructive" }); }
+                              finally { setUploading(false); e.target.value = ""; }
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     <div className="space-y-2">

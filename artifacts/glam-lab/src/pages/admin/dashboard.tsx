@@ -39,7 +39,7 @@ export default function AdminDashboard() {
     },
     {
       title: "إجمالي الإيرادات",
-      value: `${stats?.totalRevenue || 0} ر.س`,
+      value: `${stats?.totalRevenue || 0} ₪`,
       icon: DollarSign,
       color: "text-green-600",
       bg: "bg-green-100 dark:bg-green-900/20",
@@ -111,7 +111,7 @@ export default function AdminDashboard() {
                       <td className="px-6 py-4 text-muted-foreground">
                         {new Date(order.createdAt).toLocaleDateString('ar-EG')}
                       </td>
-                      <td className="px-6 py-4 font-bold">{order.total} ر.س</td>
+                      <td className="px-6 py-4 font-bold">{order.total} ₪</td>
                       <td className="px-6 py-4">
                         {getStatusBadge(order.status)}
                       </td>

@@ -132,7 +132,7 @@ export default function AdminOrders() {
                             {order.items.reduce((acc, item) => acc + item.quantity, 0)} قطع
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 font-bold text-primary">{order.total} ر.س</td>
+                        <td className="px-6 py-4 font-bold text-primary">{order.total} ₪</td>
                         <td className="px-6 py-4">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -243,7 +243,7 @@ export default function AdminOrders() {
                             </div>
                           </div>
                           <div className="font-bold text-primary whitespace-nowrap">
-                            {Number(item.price) * item.quantity} ر.س
+                            {Number(item.price) * item.quantity} ₪
                           </div>
                         </div>
                       ))}
@@ -253,7 +253,7 @@ export default function AdminOrders() {
                   {/* Total */}
                   <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/20 mt-6">
                     <span className="font-bold text-lg">الإجمالي الكلي:</span>
-                    <span className="font-bold text-2xl text-primary">{selectedOrder.total} ر.س</span>
+                    <span className="font-bold text-2xl text-primary">{selectedOrder.total} ₪</span>
                   </div>
 
                 </div>

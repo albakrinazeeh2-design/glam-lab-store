@@ -388,3 +388,142 @@ export const AdminLoginResponse = zod.object({
   success: zod.boolean(),
   token: zod.string(),
 });
+
+/**
+ * @summary Register a new user
+ */
+export const RegisterBody = zod.object({
+  name: zod.string(),
+  email: zod.string(),
+  phone: zod.string().optional(),
+  password: zod.string(),
+});
+
+/**
+ * @summary Login
+ */
+export const LoginBody = zod.object({
+  email: zod.string(),
+  password: zod.string(),
+});
+
+export const LoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.string(),
+    name: zod.string(),
+    email: zod.string(),
+    phone: zod.string().optional(),
+    role: zod.string(),
+  }),
+});
+
+/**
+ * @summary Get current user info
+ */
+export const GetMeResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  email: zod.string(),
+  phone: zod.string().optional(),
+  role: zod.string(),
+});
+
+/**
+ * @summary List all promotions
+ */
+export const ListPromotionsResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  nameAr: zod.string(),
+  type: zod.string(),
+  discountPercent: zod.number(),
+  description: zod.string().optional(),
+  descriptionAr: zod.string().optional(),
+  bannerColor: zod.string().optional(),
+  active: zod.boolean(),
+  startDate: zod.string().optional(),
+  endDate: zod.string().optional(),
+  createdAt: zod.string(),
+});
+export const ListPromotionsResponse = zod.array(ListPromotionsResponseItem);
+
+/**
+ * @summary Create a promotion (admin)
+ */
+export const CreatePromotionBody = zod.object({
+  name: zod.string(),
+  nameAr: zod.string(),
+  type: zod.string(),
+  discountPercent: zod.number(),
+  description: zod.string().optional(),
+  descriptionAr: zod.string().optional(),
+  bannerColor: zod.string().optional(),
+  active: zod.boolean().optional(),
+  startDate: zod.string().optional(),
+  endDate: zod.string().optional(),
+});
+
+/**
+ * @summary Update a promotion (admin)
+ */
+export const UpdatePromotionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdatePromotionBody = zod.object({
+  name: zod.string(),
+  nameAr: zod.string(),
+  type: zod.string(),
+  discountPercent: zod.number(),
+  description: zod.string().optional(),
+  descriptionAr: zod.string().optional(),
+  bannerColor: zod.string().optional(),
+  active: zod.boolean().optional(),
+  startDate: zod.string().optional(),
+  endDate: zod.string().optional(),
+});
+
+export const UpdatePromotionResponse = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  nameAr: zod.string(),
+  type: zod.string(),
+  discountPercent: zod.number(),
+  description: zod.string().optional(),
+  descriptionAr: zod.string().optional(),
+  bannerColor: zod.string().optional(),
+  active: zod.boolean(),
+  startDate: zod.string().optional(),
+  endDate: zod.string().optional(),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Delete a promotion (admin)
+ */
+export const DeletePromotionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+/**
+ * @summary Request a presigned URL for file upload
+ */
+
+export const RequestUploadUrlBody = zod.object({
+  name: zod.string().min(1),
+  size: zod.number().min(1),
+  contentType: zod.string().min(1),
+});
+
+export const RequestUploadUrlResponse = zod.object({
+  uploadURL: zod.string().url(),
+  objectPath: zod.string(),
+});
+
+/**
+ * @summary Serve an uploaded object
+ */
+export const GetStorageObjectParams = zod.object({
+  objectPath: zod.coerce.string(),
+});

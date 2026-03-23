@@ -103,11 +103,11 @@ export default function ProductDetail() {
               
               <div className="flex items-baseline gap-4 mb-6 pb-6 border-b border-border">
                 <span className="text-4xl font-bold text-primary font-heading">
-                  {product.price} ر.س
+                  {product.price} ₪
                 </span>
                 {product.originalPrice && (
                   <span className="text-xl text-muted-foreground line-through decoration-destructive/50">
-                    {product.originalPrice} ر.س
+                    {product.originalPrice} ₪
                   </span>
                 )}
               </div>

@@ -63,11 +63,11 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto pt-4 flex items-end justify-between">
           <div className="flex flex-col">
             <span className="text-lg font-bold text-primary font-heading">
-              {product.price} ر.س
+              {product.price} ₪
             </span>
             {product.originalPrice && (
               <span className="text-sm text-muted-foreground line-through">
-                {product.originalPrice} ر.س
+                {product.originalPrice} ₪
               </span>
             )}
           </div>

@@ -126,6 +126,77 @@ export interface AdminLoginResponse {
   token: string;
 }
 
+export interface RegisterRequest {
+  name: string;
+  email: string;
+  phone?: string;
+  password: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UserInfo {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserInfo;
+}
+
+export interface Promotion {
+  id: string;
+  name: string;
+  nameAr: string;
+  type: string;
+  discountPercent: number;
+  description?: string;
+  descriptionAr?: string;
+  bannerColor?: string;
+  active: boolean;
+  startDate?: string;
+  endDate?: string;
+  createdAt: string;
+}
+
+export interface CreatePromotionRequest {
+  name: string;
+  nameAr: string;
+  type: string;
+  discountPercent: number;
+  description?: string;
+  descriptionAr?: string;
+  bannerColor?: string;
+  active?: boolean;
+  startDate?: string;
+  endDate?: string;
+}
+
+export interface UploadUrlRequest {
+  /** @minLength 1 */
+  name: string;
+  /** @minimum 1 */
+  size: number;
+  /** @minLength 1 */
+  contentType: string;
+}
+
+export interface UploadUrlResponse {
+  uploadURL: string;
+  objectPath: string;
+}
+
+export interface ErrorEnvelope {
+  error: string;
+}
+
 export type ListProductsParams = {
   categoryId?: number;
   search?: string;

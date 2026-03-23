@@ -35,7 +35,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background font-sans" dir="rtl">
       {/* Top Bar */}
       <div className="bg-foreground text-background py-1.5 text-center text-sm font-medium">
-        شحن مجاني للطلبات فوق 300 ريال ✨
+        شحن مجاني للطلبات فوق 300 ₪ ✨
       </div>
 
       {/* Header */}
@@ -59,13 +59,10 @@ export function Layout({ children }: { children: ReactNode }) {
           {/* Logo */}
           <Link href="/" className="flex items-center gap-2 group">
             <img 
-              src={`${import.meta.env.BASE_URL}images/logo-mark.png`} 
-              alt="Glam Lab Logo" 
-              className="w-10 h-10 object-contain group-hover:scale-105 transition-transform"
+              src={`${import.meta.env.BASE_URL}images/brand-logo.jpeg`} 
+              alt="Glam Lab" 
+              className="h-12 w-auto object-contain group-hover:scale-105 transition-transform rounded-lg"
             />
-            <span className="text-2xl font-bold font-heading text-foreground tracking-tight">
-              Glam<span className="text-primary">Lab</span>
-            </span>
           </Link>
 
           {/* Desktop Nav */}

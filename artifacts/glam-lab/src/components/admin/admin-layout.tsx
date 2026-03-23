@@ -8,40 +8,48 @@ import {
   LogOut, 
   Menu,
   X,
-  Store
+  Store,
+  Sparkles,
+  User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useAuth } from "@/hooks/use-auth";
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { user, logout, token, isStaff } = useAuth();
 
   useEffect(() => {
-    const token = localStorage.getItem("glamlab_admin_token");
-    if (token !== "glamlab-admin-authenticated") {
+    const oldToken = localStorage.getItem("glamlab_admin_token");
+    if (!token && oldToken !== "glamlab-admin-authenticated") {
       setLocation("/admin/login");
     }
-  }, [location, setLocation]);
+  }, [token, setLocation]);
 
   const handleLogout = () => {
+    logout();
     localStorage.removeItem("glamlab_admin_token");
     setLocation("/admin/login");
   };
 
   const navItems = [
-    { href: "/admin", icon: LayoutDashboard, label: "لوحة التحكم" },
-    { href: "/admin/products", icon: Package, label: "المنتجات" },
-    { href: "/admin/orders", icon: ShoppingCart, label: "الطلبات" },
-    { href: "/admin/categories", icon: Tags, label: "الفئات" },
+    { href: "/admin", icon: LayoutDashboard, label: "لوحة التحكم", adminOnly: false },
+    { href: "/admin/products", icon: Package, label: "المنتجات", adminOnly: true },
+    { href: "/admin/orders", icon: ShoppingCart, label: "الطلبات", adminOnly: false },
+    { href: "/admin/categories", icon: Tags, label: "الفئات", adminOnly: true },
+    { href: "/admin/promotions", icon: Sparkles, label: "العروض الخاصة", adminOnly: true },
   ];
+
+  const isAdmin = user?.role === "admin";
+  const visibleItems = navItems.filter(item => !item.adminOnly || isAdmin);
 
   return (
     <div dir="rtl" className="min-h-screen bg-muted/20 font-sans text-foreground flex">
-      {/* Mobile Sidebar Overlay */}
       {isMobileMenuOpen && (
         <div 
-          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm transition-opacity"
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden backdrop-blur-sm"
           onClick={() => setIsMobileMenuOpen(false)}
         />
       )}
@@ -51,18 +59,38 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         fixed top-0 right-0 z-50 h-screen w-64 bg-card border-l flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0
         ${isMobileMenuOpen ? "translate-x-0" : "translate-x-full"}
       `}>
-        <div className="h-16 flex items-center justify-between px-6 border-b">
-          <Link href="/admin" className="flex items-center gap-2 font-heading font-bold text-xl text-primary">
-            <Store className="w-6 h-6" />
-            Glam Lab Admin
+        <div className="h-16 flex items-center justify-between px-4 border-b">
+          <Link href="/admin" className="flex items-center gap-2">
+            <img 
+              src={`${import.meta.env.BASE_URL}images/brand-logo.jpeg`}
+              alt="Glam Lab"
+              className="h-10 w-auto object-contain rounded-md"
+            />
           </Link>
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setIsMobileMenuOpen(false)}>
             <X className="w-5 h-5" />
           </Button>
         </div>
 
+        {/* User info */}
+        {user && (
+          <div className="px-4 py-3 border-b bg-muted/30">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+                <User className="w-4 h-4 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{user.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {user.role === "admin" ? "مدير" : user.role === "employee" ? "موظف" : "عميل"}
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-          {navItems.map((item) => {
+          {visibleItems.map((item) => {
             const isActive = location === item.href;
             return (
               <Link 
@@ -109,10 +137,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           </div>
           
           <div className="flex items-center gap-4">
-             <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
-               زيارة المتجر
-               <Store className="w-4 h-4" />
-             </Link>
+            <Link href="/" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors flex items-center gap-2">
+              زيارة المتجر
+              <Store className="w-4 h-4" />
+            </Link>
           </div>
         </header>
 
