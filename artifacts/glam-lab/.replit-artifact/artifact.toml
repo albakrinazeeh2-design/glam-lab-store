@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Glam Lab - متجر الأحذية"
+version = "1.0.0"
+id = "artifacts/glam-lab"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19955
+
+[services.development]
+run = "pnpm --filter @workspace/glam-lab run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/glam-lab", "run", "build" ]
+publicDir = "artifacts/glam-lab/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19955"
+BASE_PATH = "/"

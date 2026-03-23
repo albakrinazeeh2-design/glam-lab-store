@@ -1,0 +1,30 @@
+packages:
+  "framer-motion": "For elegant page transitions and micro-interactions"
+  "embla-carousel-react": "For the hero image slider and product carousels"
+  "embla-carousel-autoplay": "For automatic hero slider progression"
+  "uuid": "For generating unique cart session IDs"
+  "@types/uuid": "Types for uuid"
+
+images:
+  - path: "artifacts/glam-lab/public/images/logo-mark.png"
+    description: "Minimalist elegant abstract geometric logo mark in warm rose gold on transparent background, luxury fashion brand style"
+    aspect_ratio: "1:1"
+  - path: "artifacts/glam-lab/public/images/hero-1.png"
+    description: "Editorial fashion photography of elegant luxury women's shoes on pastel pink silk background, soft studio lighting"
+    aspect_ratio: "16:9"
+  - path: "artifacts/glam-lab/public/images/hero-2.png"
+    description: "High-end fashionable sneakers floating against a warm cream and beige minimalist architectural background"
+    aspect_ratio: "16:9"
+  - path: "artifacts/glam-lab/public/images/cat-women.png"
+    description: "Close up of elegant feminine high heels, soft pink background, luxury aesthetic"
+    aspect_ratio: "1:1"
+  - path: "artifacts/glam-lab/public/images/cat-sports.png"
+    description: "Modern stylish running shoe, clean pastel aesthetic, floating slightly"
+    aspect_ratio: "1:1"
+  - path: "artifacts/glam-lab/public/images/cat-men.png"
+    description: "Classic luxury leather loafer shoe, elegant styling"
+    aspect_ratio: "1:1"
+
+notes:
+  - "Requires UI to be strictly Right-To-Left (RTL) for Arabic."
+  - "Session ID is stored in localStorage and passed to cart/order APIs."
