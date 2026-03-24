@@ -119,7 +119,7 @@ export default function ProductDetail() {
               )}
 
               {/* Sizes */}
-              <div className="mb-8">
+              <div className="mb-6">
                 <div className="flex justify-between items-center mb-4">
                   <span className="font-bold text-lg">المقاس:</span>
                   <a href="#" className="text-sm text-primary underline underline-offset-4">دليل المقاسات</a>
@@ -129,7 +129,7 @@ export default function ProductDetail() {
                     <button
                       key={size}
                       onClick={() => setSelectedSize(size)}
-                      className={`w-12 h-12 rounded-xl text-lg font-bold flex items-center justify-center transition-all duration-200 border-2 ${
+                      className={`min-w-[48px] h-12 px-3 rounded-xl text-base font-bold flex items-center justify-center transition-all duration-200 border-2 ${
                         selectedSize === size 
                           ? 'border-primary bg-primary text-white shadow-md shadow-primary/20 scale-110' 
                           : 'border-border bg-card text-foreground hover:border-primary/50 hover:bg-secondary'
@@ -140,6 +140,23 @@ export default function ProductDetail() {
                   ))}
                 </div>
               </div>
+
+              {/* Colors */}
+              {product.colors && product.colors.length > 0 && (
+                <div className="mb-8">
+                  <span className="font-bold text-lg block mb-4">اللون:</span>
+                  <div className="flex flex-wrap gap-3">
+                    {product.colors.map(color => (
+                      <button
+                        key={color}
+                        title={color}
+                        className="w-10 h-10 rounded-full border-4 border-transparent hover:scale-110 transition-all shadow-md hover:shadow-lg"
+                        style={{ backgroundColor: color }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Quantity */}
               <div className="mb-8 flex items-center gap-4">

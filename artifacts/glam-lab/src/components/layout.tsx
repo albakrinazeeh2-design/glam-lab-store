@@ -241,7 +241,7 @@ export function Layout({ children }: { children: ReactNode }) {
                     تسجيل الدخول
                   </Link>
                 )}
-                <a href="https://wa.me/970595306986" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-bold">
+                <a href="https://wa.me/970597118273" target="_blank" rel="noreferrer" className="flex items-center justify-center gap-2 bg-[#25D366] text-white py-3 rounded-xl font-bold">
                   <Phone className="w-5 h-5" />
                   تحدث إلينا - واتساب
                 </a>
@@ -258,7 +258,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* Floating WhatsApp Button */}
       <a 
-        href="https://wa.me/970595306986" 
+        href="https://wa.me/970597118273" 
         target="_blank" 
         rel="noreferrer"
         className="fixed bottom-6 left-6 z-40 bg-[#25D366] text-white p-4 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300"

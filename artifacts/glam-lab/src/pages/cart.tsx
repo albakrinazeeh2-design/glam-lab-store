@@ -2,11 +2,18 @@ import { Layout } from "@/components/layout";
 import { useGetCart, useRemoveFromCart, useCreateOrder } from "@workspace/api-client-react";
 import { useSession } from "@/hooks/use-session";
 import { LoadingScreen } from "@/components/ui/loading-screen";
-import { Trash2, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Trash2, ArrowRight, CheckCircle2, MapPin } from "lucide-react";
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+
+const SHIPPING_ZONES = [
+  { label: "مناطق الضفة الغربية", price: 20 },
+  { label: "ضواحي القدس", price: 20 },
+  { label: "القدس", price: 30 },
+  { label: "مناطق الداخل (48)", price: 70 },
+];
 
 export default function CartPage() {
   const sessionId = useSession();
@@ -20,6 +27,7 @@ export default function CartPage() {
     address: "",
     notes: ""
   });
+  const [shippingZone, setShippingZone] = useState<typeof SHIPPING_ZONES[0] | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
   const { mutate: remove } = useRemoveFromCart({
@@ -79,12 +87,21 @@ export default function CartPage() {
     );
   }
 
+  const shippingCost = shippingZone?.price ?? 0;
+  const grandTotal = cart.total + shippingCost;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!shippingZone) {
+      toast({ title: "يرجى اختيار منطقة التوصيل", variant: "destructive" });
+      return;
+    }
+    const notesWithShipping = `${formData.notes ? formData.notes + "\n" : ""}منطقة التوصيل: ${shippingZone.label} (${shippingCost} ₪)`;
     placeOrder({
       data: {
         sessionId,
-        ...formData
+        ...formData,
+        notes: notesWithShipping,
       }
     });
   };
@@ -114,7 +131,11 @@ export default function CartPage() {
                       <Link href={`/products/${item.productId}`}>
                         <h3 className="font-bold text-lg text-foreground hover:text-primary transition-colors line-clamp-1">{item.productName}</h3>
                       </Link>
-                      <p className="text-muted-foreground text-sm mt-1">المقاس: <strong className="text-foreground">{item.size}</strong> | الكمية: <strong className="text-foreground">{item.quantity}</strong></p>
+                      <p className="text-muted-foreground text-sm mt-1">
+                        المقاس: <strong className="text-foreground">{item.size}</strong>
+                        {item.color && <> | اللون: <span className="inline-flex items-center gap-1"><span className="w-3 h-3 rounded-full border inline-block" style={{ backgroundColor: item.color }} /><strong className="text-foreground">{item.color}</strong></span></>}
+                        {" "}| الكمية: <strong className="text-foreground">{item.quantity}</strong>
+                      </p>
                     </div>
                     <button 
                       onClick={() => remove({ itemId: item.id, params: { sessionId } })}
@@ -141,57 +162,77 @@ export default function CartPage() {
                 <span>المجموع الفرعي ({cart.itemCount} منتج)</span>
                 <span>{cart.total} ₪</span>
               </div>
-              <div className="flex justify-between items-center mb-6 text-muted-foreground">
+
+              {/* Shipping zone selector */}
+              <div className="mb-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-bold">منطقة التوصيل <span className="text-red-500">*</span></span>
+                </div>
+                <div className="space-y-2">
+                  {SHIPPING_ZONES.map(zone => (
+                    <button
+                      key={zone.label}
+                      type="button"
+                      onClick={() => setShippingZone(zone)}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl border text-sm transition-all ${
+                        shippingZone?.label === zone.label
+                          ? "border-primary bg-primary/5 text-primary font-semibold"
+                          : "border-border bg-background hover:border-primary/50"
+                      }`}
+                    >
+                      <span>{zone.label}</span>
+                      <span className="font-bold">{zone.price} ₪</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-between items-center mb-2 text-muted-foreground text-sm">
                 <span>رسوم التوصيل</span>
-                <span className="text-green-600 font-bold">مجاناً</span>
+                <span className={shippingZone ? "font-bold text-foreground" : "text-muted-foreground"}>
+                  {shippingZone ? `${shippingCost} ₪` : "اختر المنطقة"}
+                </span>
               </div>
               
-              <div className="flex justify-between items-center border-t border-border pt-4 mb-8">
+              <div className="flex justify-between items-center border-t border-border pt-4 mb-8 mt-4">
                 <span className="font-bold text-lg">الإجمالي</span>
-                <span className="text-2xl font-bold text-primary font-heading">{cart.total} ₪</span>
+                <span className="text-2xl font-bold text-primary font-heading">{grandTotal} ₪</span>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <h4 className="font-bold mb-4">معلومات التوصيل</h4>
                 
-                <div>
-                  <input 
-                    required 
-                    placeholder="الاسم الكامل" 
-                    value={formData.customerName}
-                    onChange={e => setFormData({...formData, customerName: e.target.value})}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  />
-                </div>
-                <div>
-                  <input 
-                    required 
-                    type="tel"
-                    placeholder="رقم الهاتف" 
-                    value={formData.phone}
-                    onChange={e => setFormData({...formData, phone: e.target.value})}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
-                  />
-                </div>
-                <div>
-                  <textarea 
-                    required 
-                    placeholder="العنوان بالتفصيل (المدينة، الحي، الشارع...)" 
-                    rows={3}
-                    value={formData.address}
-                    onChange={e => setFormData({...formData, address: e.target.value})}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
-                  />
-                </div>
-                <div>
-                  <textarea 
-                    placeholder="ملاحظات إضافية للطلب (اختياري)" 
-                    rows={2}
-                    value={formData.notes}
-                    onChange={e => setFormData({...formData, notes: e.target.value})}
-                    className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
-                  />
-                </div>
+                <input 
+                  required 
+                  placeholder="الاسم الكامل" 
+                  value={formData.customerName}
+                  onChange={e => setFormData({...formData, customerName: e.target.value})}
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                />
+                <input 
+                  required 
+                  type="tel"
+                  placeholder="رقم الهاتف" 
+                  value={formData.phone}
+                  onChange={e => setFormData({...formData, phone: e.target.value})}
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+                />
+                <textarea 
+                  required 
+                  placeholder="العنوان بالتفصيل (المدينة، الحي، الشارع...)" 
+                  rows={3}
+                  value={formData.address}
+                  onChange={e => setFormData({...formData, address: e.target.value})}
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
+                />
+                <textarea 
+                  placeholder="ملاحظات إضافية للطلب (اختياري)" 
+                  rows={2}
+                  value={formData.notes}
+                  onChange={e => setFormData({...formData, notes: e.target.value})}
+                  className="w-full bg-background border border-border rounded-xl px-4 py-3 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
+                />
                 
                 <button 
                   type="submit" 

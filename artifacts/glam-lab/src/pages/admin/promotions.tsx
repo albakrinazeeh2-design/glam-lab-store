@@ -219,8 +219,11 @@ export default function AdminPromotions() {
                 <label className="text-sm font-medium">تفعيل العرض</label>
                 <button type="button" onClick={() => set("active", !form.active)}
                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${form.active ? "bg-primary" : "bg-gray-200"}`}>
-                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${form.active ? "translate-x-1" : "translate-x-6"}`} />
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${form.active ? "translate-x-6" : "translate-x-1"}`} />
                 </button>
+                <span className={`text-xs font-semibold ${form.active ? "text-primary" : "text-muted-foreground"}`}>
+                  {form.active ? "نشط" : "متوقف"}
+                </span>
               </div>
 
               <div className="flex gap-3 pt-2">

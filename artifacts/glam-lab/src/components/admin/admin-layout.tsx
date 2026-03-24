@@ -19,31 +19,36 @@ import { useAuth } from "@/hooks/use-auth";
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [location, setLocation] = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { user, logout, token, isStaff } = useAuth();
+  const { user, logout, token } = useAuth();
+
+  const oldToken = typeof window !== "undefined" ? localStorage.getItem("glamlab_admin_token") : null;
+  const hasOldAuth = oldToken === "glamlab-admin-authenticated";
+  const isAuthenticated = !!token || hasOldAuth;
 
   useEffect(() => {
-    const oldToken = localStorage.getItem("glamlab_admin_token");
-    if (!token && oldToken !== "glamlab-admin-authenticated") {
-      setLocation("/admin/login");
+    if (!isAuthenticated) {
+      setLocation("/login");
     }
-  }, [token, setLocation]);
+  }, [isAuthenticated, setLocation]);
 
   const handleLogout = () => {
     logout();
     localStorage.removeItem("glamlab_admin_token");
-    setLocation("/admin/login");
+    setLocation("/login");
   };
+
+  const isAdminOrOldToken = user?.role === "admin" || (!token && hasOldAuth);
+  const isEmployee = user?.role === "employee";
 
   const navItems = [
     { href: "/admin", icon: LayoutDashboard, label: "لوحة التحكم", adminOnly: false },
-    { href: "/admin/products", icon: Package, label: "المنتجات", adminOnly: true },
+    { href: "/admin/products", icon: Package, label: "المنتجات", adminOnly: false },
     { href: "/admin/orders", icon: ShoppingCart, label: "الطلبات", adminOnly: false },
     { href: "/admin/categories", icon: Tags, label: "الفئات", adminOnly: true },
     { href: "/admin/promotions", icon: Sparkles, label: "العروض الخاصة", adminOnly: true },
   ];
 
-  const isAdmin = user?.role === "admin";
-  const visibleItems = navItems.filter(item => !item.adminOnly || isAdmin);
+  const visibleItems = navItems.filter(item => !item.adminOnly || isAdminOrOldToken);
 
   return (
     <div dir="rtl" className="min-h-screen bg-muted/20 font-sans text-foreground flex">
@@ -73,21 +78,21 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* User info */}
-        {user && (
-          <div className="px-4 py-3 border-b bg-muted/30">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
-                <User className="w-4 h-4 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-foreground">{user.name}</p>
-                <p className="text-xs text-muted-foreground">
-                  {user.role === "admin" ? "مدير" : user.role === "employee" ? "موظف" : "عميل"}
-                </p>
-              </div>
+        <div className="px-4 py-3 border-b bg-muted/30">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+              <User className="w-4 h-4 text-primary" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                {user?.name ?? "المدير"}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {user?.role === "admin" ? "مدير" : user?.role === "employee" ? "موظف" : "مدير"}
+              </p>
             </div>
           </div>
-        )}
+        </div>
 
         <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {visibleItems.map((item) => {

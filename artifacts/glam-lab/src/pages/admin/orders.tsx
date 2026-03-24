@@ -10,7 +10,7 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, ChevronDown, Package, MapPin, Phone, User } from "lucide-react";
+import { Search, ChevronDown, Package, MapPin, Phone, User, MessageCircle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -255,6 +255,23 @@ export default function AdminOrders() {
                     <span className="font-bold text-lg">الإجمالي الكلي:</span>
                     <span className="font-bold text-2xl text-primary">{selectedOrder.total} ₪</span>
                   </div>
+
+                  {/* WhatsApp Send Button */}
+                  <a
+                    href={(() => {
+                      const items = selectedOrder.items.map(
+                        i => `• ${i.productName} (مقاس: ${i.size}${i.color ? ` | لون: ${i.color}` : ''}) × ${i.quantity} = ${Number(i.price) * i.quantity} ₪`
+                      ).join('\n');
+                      const msg = `🛍️ طلب جديد #${selectedOrder.id}\n\n👤 العميل: ${selectedOrder.customerName}\n📞 الجوال: ${selectedOrder.phone}\n📍 العنوان: ${selectedOrder.address}${selectedOrder.notes ? '\n📝 ملاحظات: ' + selectedOrder.notes : ''}\n\n📦 المنتجات:\n${items}\n\n💰 الإجمالي: ${selectedOrder.total} ₪`;
+                      return `https://wa.me/970597118273?text=${encodeURIComponent(msg)}`;
+                    })()}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center justify-center gap-2 w-full bg-[#25D366] text-white py-3 rounded-xl font-bold hover:bg-[#1ebe5d] transition-colors shadow-md"
+                  >
+                    <MessageCircle className="w-5 h-5" />
+                    إرسال تفاصيل الطلب عبر واتساب
+                  </a>
 
                 </div>
               </>

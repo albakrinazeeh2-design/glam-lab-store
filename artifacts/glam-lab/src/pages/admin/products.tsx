@@ -16,13 +16,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit2, Trash2, Search, Image as ImageIcon, Package } from "lucide-react";
+import { Plus, Edit2, Trash2, Search, Image as ImageIcon, Package, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
 import {
   AlertDialog,
@@ -39,15 +37,29 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import type { Product } from "@workspace/api-client-react";
 
+const PRESET_SIZES = ["35", "36", "37", "38", "39", "40", "41", "42", "43", "44", "45", "46"];
+
+const PRESET_COLORS = [
+  { name: "أسود", hex: "#1a1a1a" },
+  { name: "أبيض", hex: "#f5f5f5" },
+  { name: "رمادي", hex: "#9e9e9e" },
+  { name: "بيج", hex: "#d4b896" },
+  { name: "بني", hex: "#795548" },
+  { name: "كحلي", hex: "#1a237e" },
+  { name: "وردي", hex: "#e91e8c" },
+  { name: "أحمر", hex: "#f44336" },
+  { name: "ذهبي", hex: "#ffc107" },
+  { name: "فضي", hex: "#bdbdbd" },
+];
+
 const productSchema = z.object({
   name: z.string().min(2, "الاسم مطلوب"),
   description: z.string().optional(),
-  price: z.coerce.number().min(0.01, "السعر مطلوب ويجب أن يكون أكبر من 0"),
+  price: z.coerce.number().min(0.01, "السعر مطلوب"),
   originalPrice: z.coerce.number().optional().or(z.literal("").transform(() => undefined)),
+  discountPercent: z.coerce.number().min(0).max(100).optional().or(z.literal("").transform(() => undefined)),
   imageUrl: z.string().min(1, "الصورة مطلوبة"),
   categoryId: z.coerce.number().min(1, "الفئة مطلوبة"),
-  sizesString: z.string().min(1, "المقاسات مطلوبة"),
-  colorsString: z.string().optional(),
   isNew: z.boolean().default(false),
   onSale: z.boolean().default(false),
   inStock: z.boolean().default(true),
@@ -98,6 +110,9 @@ export default function AdminProducts() {
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [extraImages, setExtraImages] = useState<string[]>([]);
+  const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
+  const [selectedColors, setSelectedColors] = useState<string[]>([]);
+  const [customSize, setCustomSize] = useState("");
 
   async function uploadImage(file: File): Promise<string> {
     const res = await fetch(`${import.meta.env.BASE_URL}api/storage/uploads/request-url`, {
@@ -112,35 +127,73 @@ export default function AdminProducts() {
 
   const { register, handleSubmit, control, reset, setValue, watch, formState: { errors } } = useForm<ProductFormData>({
     resolver: zodResolver(productSchema),
-    defaultValues: {
-      isNew: false,
-      onSale: false,
-      inStock: true,
-    }
+    defaultValues: { isNew: false, onSale: false, inStock: true }
   });
+
+  const watchedPrice = watch("price");
+  const watchedOriginalPrice = watch("originalPrice");
+  const watchedDiscountPercent = watch("discountPercent");
+
+  function handleDiscountChange(pct: number | string) {
+    const pctNum = Number(pct);
+    setValue("discountPercent", pctNum as any);
+    const orig = Number(watchedOriginalPrice ?? watchedPrice);
+    if (orig > 0 && pctNum > 0) {
+      const finalPrice = Math.round(orig * (1 - pctNum / 100) * 100) / 100;
+      if (!watchedOriginalPrice) setValue("originalPrice", watchedPrice as any);
+      setValue("price", finalPrice);
+    }
+  }
+
+  function handleOriginalPriceChange(orig: number | string) {
+    setValue("originalPrice", Number(orig) as any);
+    const pct = Number(watchedDiscountPercent);
+    if (pct > 0 && Number(orig) > 0) {
+      const finalPrice = Math.round(Number(orig) * (1 - pct / 100) * 100) / 100;
+      setValue("price", finalPrice);
+    }
+  }
+
+  const toggleSize = (size: string) => {
+    setSelectedSizes(prev => prev.includes(size) ? prev.filter(s => s !== size) : [...prev, size]);
+  };
+
+  const addCustomSize = () => {
+    const s = customSize.trim();
+    if (s && !selectedSizes.includes(s)) {
+      setSelectedSizes(prev => [...prev, s]);
+    }
+    setCustomSize("");
+  };
+
+  const toggleColor = (hex: string) => {
+    setSelectedColors(prev => prev.includes(hex) ? prev.filter(c => c !== hex) : [...prev, hex]);
+  };
 
   const openAddForm = () => {
     setEditingProduct(null);
     setExtraImages([]);
-    reset({ 
-      name: "", description: "", price: 0, originalPrice: undefined, imageUrl: "", categoryId: 0,
-      sizesString: "", colorsString: "", isNew: false, onSale: false, inStock: true
-    });
+    setSelectedSizes([]);
+    setSelectedColors([]);
+    setCustomSize("");
+    reset({ name: "", description: "", price: 0, originalPrice: undefined, discountPercent: undefined, imageUrl: "", categoryId: 0, isNew: false, onSale: false, inStock: true });
     setIsFormOpen(true);
   };
 
   const openEditForm = (product: Product) => {
     setEditingProduct(product);
     setExtraImages(product.images?.filter(img => img !== product.imageUrl) ?? []);
+    setSelectedSizes(product.sizes ?? []);
+    setSelectedColors(product.colors ?? []);
+    setCustomSize("");
     reset({ 
       name: product.name, 
       description: product.description || "", 
       price: product.price, 
-      originalPrice: product.originalPrice || undefined, 
+      originalPrice: product.originalPrice || undefined,
+      discountPercent: undefined,
       imageUrl: product.imageUrl, 
       categoryId: product.categoryId,
-      sizesString: product.sizes.join(", "), 
-      colorsString: product.colors ? product.colors.join(", ") : "", 
       isNew: product.isNew, 
       onSale: product.onSale, 
       inStock: product.inStock
@@ -149,22 +202,30 @@ export default function AdminProducts() {
   };
 
   const onSubmit = (data: ProductFormData) => {
+    if (selectedSizes.length === 0) {
+      toast({ title: "يرجى اختيار مقاس واحد على الأقل", variant: "destructive" });
+      return;
+    }
     const allImages = [data.imageUrl, ...extraImages.filter(img => img !== data.imageUrl)];
     const payload = {
-      ...data,
-      sizes: data.sizesString.split(",").map(s => s.trim()).filter(Boolean),
-      colors: data.colorsString ? data.colorsString.split(",").map(s => s.trim()).filter(Boolean) : [],
+      name: data.name,
+      description: data.description,
+      price: data.price,
       originalPrice: data.originalPrice || undefined,
+      imageUrl: data.imageUrl,
+      categoryId: data.categoryId,
+      sizes: selectedSizes,
+      colors: selectedColors,
+      isNew: data.isNew,
+      onSale: data.onSale,
+      inStock: data.inStock,
       images: allImages,
     };
     
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { sizesString, colorsString, ...finalData } = payload;
-
     if (editingProduct) {
-      updateMutation.mutate({ id: editingProduct.id, data: finalData as any });
+      updateMutation.mutate({ id: editingProduct.id, data: payload as any });
     } else {
-      createMutation.mutate({ data: finalData as any });
+      createMutation.mutate({ data: payload as any });
     }
   };
 
@@ -216,7 +277,7 @@ export default function AdminProducts() {
                   <tr>
                     <td colSpan={6} className="px-6 py-12 text-center">
                       <Package className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                      <p className="text-muted-foreground text-lg">لا توجد منتجات متطابقة</p>
+                      <p className="text-muted-foreground text-lg">لا توجد منتجات</p>
                     </td>
                   </tr>
                 ) : (
@@ -242,18 +303,18 @@ export default function AdminProducts() {
                       </td>
                       <td className="px-6 py-3">
                         <div className="flex flex-wrap gap-1">
-                          {!product.inStock && <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">نفذت الكمية</Badge>}
+                          {!product.inStock && <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200">نفذت</Badge>}
                           {product.inStock && <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">متوفر</Badge>}
                           {product.isNew && <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">جديد</Badge>}
-                          {product.onSale && <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">تخفيض</Badge>}
+                          {product.onSale && <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">خصم</Badge>}
                         </div>
                       </td>
                       <td className="px-6 py-3">
                         <div className="flex items-center gap-2">
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50" onClick={() => openEditForm(product)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-blue-600 hover:bg-blue-50" onClick={() => openEditForm(product)}>
                             <Edit2 className="w-4 h-4" />
                           </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50" onClick={() => setDeleteId(product.id)}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-red-600 hover:bg-red-50" onClick={() => setDeleteId(product.id)}>
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         </div>
@@ -268,7 +329,7 @@ export default function AdminProducts() {
 
         {/* Add/Edit Form Modal */}
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-          <DialogContent dir="rtl" className="sm:max-w-[700px] p-0 overflow-hidden bg-card">
+          <DialogContent dir="rtl" className="sm:max-w-[750px] p-0 overflow-hidden bg-card">
             <div className="px-6 py-4 border-b bg-muted/20">
               <DialogTitle className="text-xl font-bold font-heading">
                 {editingProduct ? "تعديل المنتج" : "إضافة منتج جديد"}
@@ -276,10 +337,10 @@ export default function AdminProducts() {
             </div>
             
             <form onSubmit={handleSubmit(onSubmit)}>
-              <div className="px-6 py-6 max-h-[70vh] overflow-y-auto space-y-6">
+              <div className="px-6 py-6 max-h-[75vh] overflow-y-auto space-y-6">
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Basic Info */}
+                  {/* Left column: Basic Info */}
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <label className="text-sm font-bold">اسم المنتج <span className="text-red-500">*</span></label>
@@ -287,82 +348,97 @@ export default function AdminProducts() {
                       {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                     </div>
                     
+                    {/* Category */}
                     <div className="space-y-2">
                       <label className="text-sm font-bold">الفئة <span className="text-red-500">*</span></label>
-                      <select 
-                        {...register("categoryId")} 
-                        className="w-full h-10 px-3 py-2 rounded-xl border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                      >
-                        <option value="0" disabled>اختر فئة...</option>
-                        {categories?.map(c => (
-                          <option key={c.id} value={c.id}>{c.name}</option>
-                        ))}
-                      </select>
+                      <Controller
+                        name="categoryId"
+                        control={control}
+                        render={({ field }) => (
+                          <select
+                            value={field.value}
+                            onChange={e => field.onChange(Number(e.target.value))}
+                            className="w-full h-10 px-3 py-2 rounded-xl border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                          >
+                            <option value={0} disabled>اختر فئة...</option>
+                            {categories?.map(c => (
+                              <option key={c.id} value={c.id}>{c.name}</option>
+                            ))}
+                          </select>
+                        )}
+                      />
                       {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold">السعر (₪) <span className="text-red-500">*</span></label>
-                        <Input type="number" step="0.01" {...register("price")} placeholder="0.00" className="rounded-xl" dir="ltr" />
-                        {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
+                    {/* Prices */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold">السعر الأصلي (₪)</label>
+                      <Input type="number" step="0.01" placeholder="السعر قبل الخصم" className="rounded-xl" dir="ltr"
+                        {...register("originalPrice")}
+                        onChange={e => handleOriginalPriceChange(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold">نسبة الخصم %</label>
+                      <div className="flex gap-2 items-center">
+                        <Input type="number" min={0} max={100} step={1} placeholder="مثال: 20"
+                          className="rounded-xl" dir="ltr"
+                          {...register("discountPercent")}
+                          onChange={e => handleDiscountChange(e.target.value)}
+                        />
+                        <span className="text-sm text-muted-foreground whitespace-nowrap">%</span>
                       </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-bold text-muted-foreground">السعر قبل الخصم</label>
-                        <Input type="number" step="0.01" {...register("originalPrice")} placeholder="اختياري" className="rounded-xl" dir="ltr" />
-                      </div>
+                      <p className="text-[10px] text-muted-foreground">أدخل السعر الأصلي ثم نسبة الخصم لحساب السعر النهائي تلقائياً</p>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold">السعر النهائي (₪) <span className="text-red-500">*</span></label>
+                      <Input type="number" step="0.01" {...register("price")} placeholder="0.00" className="rounded-xl" dir="ltr" />
+                      {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
                     </div>
                   </div>
 
-                  {/* Media & Variants */}
+                  {/* Right column: Image */}
                   <div className="space-y-4">
                     <div className="space-y-2">
                       <label className="text-sm font-bold flex items-center gap-2">
                         <ImageIcon className="w-4 h-4" /> الصورة الرئيسية <span className="text-red-500">*</span>
                       </label>
-                      {/* Image preview */}
                       {watch("imageUrl") && (
                         <div className="relative w-full h-32 rounded-xl overflow-hidden border bg-muted/20">
                           <img src={watch("imageUrl")} alt="preview" className="w-full h-full object-contain" />
-                          <button type="button" onClick={() => setValue("imageUrl", "")} className="absolute top-1 left-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-black/70">×</button>
+                          <button type="button" onClick={() => setValue("imageUrl", "")}
+                            className="absolute top-1 left-1 bg-black/50 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-black/70">×</button>
                         </div>
                       )}
-                      {/* Upload button */}
-                      <div className="flex gap-2">
-                        <label className={`flex-1 flex items-center justify-center gap-2 border-2 border-dashed rounded-xl py-2.5 text-sm cursor-pointer transition-colors ${uploading ? "opacity-50 cursor-not-allowed" : "hover:border-primary hover:text-primary"}`}>
-                          <ImageIcon className="w-4 h-4" />
-                          {uploading ? "جاري الرفع..." : "رفع صورة"}
-                          <input type="file" accept="image/*" className="hidden" disabled={uploading}
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              setUploading(true);
-                              try {
-                                const url = await uploadImage(file);
-                                setValue("imageUrl", url, { shouldValidate: true });
-                              } catch { toast({ title: "فشل رفع الصورة", variant: "destructive" }); }
-                              finally { setUploading(false); e.target.value = ""; }
-                            }}
-                          />
-                        </label>
-                      </div>
-                      {/* OR URL input */}
+                      <label className={`flex items-center justify-center gap-2 border-2 border-dashed rounded-xl py-2.5 text-sm cursor-pointer transition-colors ${uploading ? "opacity-50 cursor-not-allowed" : "hover:border-primary hover:text-primary"}`}>
+                        <ImageIcon className="w-4 h-4" />
+                        {uploading ? "جاري الرفع..." : "رفع صورة"}
+                        <input type="file" accept="image/*" className="hidden" disabled={uploading}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setUploading(true);
+                            try {
+                              const url = await uploadImage(file);
+                              setValue("imageUrl", url, { shouldValidate: true });
+                            } catch { toast({ title: "فشل رفع الصورة", variant: "destructive" }); }
+                            finally { setUploading(false); e.target.value = ""; }
+                          }}
+                        />
+                      </label>
                       <Input {...register("imageUrl")} placeholder="أو أدخل رابط الصورة https://..." className="rounded-xl text-xs" dir="ltr" />
                       {errors.imageUrl && <p className="text-xs text-destructive">{errors.imageUrl.message}</p>}
                     </div>
 
-                    {/* Additional images */}
+                    {/* Extra images */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4" /> صور إضافية
-                        <span className="text-xs font-normal text-muted-foreground">(اختياري - أكثر من صورة)</span>
-                      </label>
+                      <label className="text-sm font-bold">صور إضافية</label>
                       <div className="flex flex-wrap gap-2">
                         {extraImages.map((img, i) => (
                           <div key={i} className="relative w-16 h-16 rounded-lg overflow-hidden border bg-muted/20">
                             <img src={img} alt="" className="w-full h-full object-cover" />
                             <button type="button" onClick={() => setExtraImages(ex => ex.filter((_, idx) => idx !== i))}
-                              className="absolute top-0 left-0 bg-black/50 text-white w-4 h-4 flex items-center justify-center text-xs hover:bg-black/70">×</button>
+                              className="absolute top-0 left-0 bg-black/50 text-white w-4 h-4 flex items-center justify-center text-xs">×</button>
                           </div>
                         ))}
                         <label className={`w-16 h-16 border-2 border-dashed rounded-lg flex items-center justify-center cursor-pointer hover:border-primary text-muted-foreground hover:text-primary text-2xl transition-colors ${uploading ? "opacity-50" : ""}`}>
@@ -381,43 +457,110 @@ export default function AdminProducts() {
                         </label>
                       </div>
                     </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold">المقاسات المتوفرة <span className="text-red-500">*</span></label>
-                      <Input {...register("sizesString")} placeholder="38, 39, 40, 41" className="rounded-xl" dir="ltr" />
-                      <p className="text-[10px] text-muted-foreground">افصل بين المقاسات بفاصلة</p>
-                      {errors.sizesString && <p className="text-xs text-destructive">{errors.sizesString.message}</p>}
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="text-sm font-bold">الألوان المتوفرة</label>
-                      <Input {...register("colorsString")} placeholder="أسود, أبيض, وردي" className="rounded-xl" />
-                      <p className="text-[10px] text-muted-foreground">افصل بين الألوان بفاصلة (اختياري)</p>
-                    </div>
                   </div>
                 </div>
 
+                {/* Description */}
                 <div className="space-y-2">
                   <label className="text-sm font-bold">الوصف</label>
-                  <Textarea {...register("description")} placeholder="وصف تفصيلي للمنتج..." className="rounded-xl min-h-[100px]" />
+                  <Textarea {...register("description")} placeholder="وصف تفصيلي للمنتج..." className="rounded-xl min-h-[80px]" />
+                </div>
+
+                {/* Sizes as buttons */}
+                <div className="space-y-3">
+                  <label className="text-sm font-bold">المقاسات المتوفرة <span className="text-red-500">*</span></label>
+                  <div className="flex flex-wrap gap-2">
+                    {PRESET_SIZES.map(size => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() => toggleSize(size)}
+                        className={`w-12 h-10 rounded-lg text-sm font-bold border-2 transition-all ${
+                          selectedSizes.includes(size)
+                            ? "bg-primary text-white border-primary shadow-md"
+                            : "bg-background text-foreground border-border hover:border-primary/60"
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <Input
+                      value={customSize}
+                      onChange={e => setCustomSize(e.target.value)}
+                      placeholder="مقاس مخصص..."
+                      className="rounded-xl max-w-[120px] h-9 text-sm"
+                      dir="ltr"
+                      onKeyDown={e => e.key === "Enter" && (e.preventDefault(), addCustomSize())}
+                    />
+                    <Button type="button" variant="outline" size="sm" onClick={addCustomSize} className="rounded-xl h-9">إضافة</Button>
+                    {selectedSizes.filter(s => !PRESET_SIZES.includes(s)).map(s => (
+                      <span key={s} className="inline-flex items-center gap-1 bg-primary/10 text-primary px-2 py-1 rounded-lg text-xs font-bold">
+                        {s}
+                        <button type="button" onClick={() => setSelectedSizes(prev => prev.filter(x => x !== s))}>
+                          <X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                  {selectedSizes.length === 0 && <p className="text-xs text-destructive">يرجى اختيار مقاس واحد على الأقل</p>}
+                </div>
+
+                {/* Colors as circles */}
+                <div className="space-y-3">
+                  <label className="text-sm font-bold">الألوان المتوفرة <span className="text-muted-foreground font-normal text-xs">(اختياري)</span></label>
+                  <div className="flex flex-wrap gap-3">
+                    {PRESET_COLORS.map(color => (
+                      <button
+                        key={color.hex}
+                        type="button"
+                        title={color.name}
+                        onClick={() => toggleColor(color.hex)}
+                        className={`w-9 h-9 rounded-full border-4 transition-all hover:scale-110 ${
+                          selectedColors.includes(color.hex)
+                            ? "border-primary shadow-lg scale-110"
+                            : "border-transparent shadow"
+                        }`}
+                        style={{ backgroundColor: color.hex }}
+                      />
+                    ))}
+                  </div>
+                  {selectedColors.length > 0 && (
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <span className="text-xs text-muted-foreground">المحددة:</span>
+                      {selectedColors.map(hex => {
+                        const c = PRESET_COLORS.find(p => p.hex === hex);
+                        return (
+                          <span key={hex} className="inline-flex items-center gap-1.5 bg-secondary px-2 py-1 rounded-full text-xs">
+                            <span className="w-3 h-3 rounded-full border" style={{ backgroundColor: hex }} />
+                            {c?.name ?? hex}
+                            <button type="button" onClick={() => setSelectedColors(prev => prev.filter(x => x !== hex))} className="text-muted-foreground hover:text-destructive">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {/* Status Switches */}
                 <div className="bg-secondary/30 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-4 border">
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium cursor-pointer" htmlFor="inStock">متوفر في المخزون</label>
+                    <label className="text-sm font-medium">متوفر في المخزون</label>
                     <Controller name="inStock" control={control} render={({ field }) => (
                       <Switch id="inStock" checked={field.value} onCheckedChange={field.onChange} />
                     )} />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium cursor-pointer" htmlFor="isNew">موديل جديد</label>
+                    <label className="text-sm font-medium">موديل جديد</label>
                     <Controller name="isNew" control={control} render={({ field }) => (
                       <Switch id="isNew" checked={field.value} onCheckedChange={field.onChange} />
                     )} />
                   </div>
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium cursor-pointer" htmlFor="onSale">يوجد خصم (Sale)</label>
+                    <label className="text-sm font-medium">يوجد خصم (Sale)</label>
                     <Controller name="onSale" control={control} render={({ field }) => (
                       <Switch id="onSale" checked={field.value} onCheckedChange={field.onChange} />
                     )} />
@@ -440,9 +583,7 @@ export default function AdminProducts() {
           <AlertDialogContent dir="rtl">
             <AlertDialogHeader>
               <AlertDialogTitle>حذف المنتج؟</AlertDialogTitle>
-              <AlertDialogDescription>
-                هل أنت متأكد من رغبتك في حذف هذا المنتج بشكل نهائي؟ لا يمكن التراجع عن هذا الإجراء.
-              </AlertDialogDescription>
+              <AlertDialogDescription>هل أنت متأكد؟ لا يمكن التراجع عن هذا الإجراء.</AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter className="gap-2">
               <AlertDialogCancel className="rounded-xl mt-0">إلغاء</AlertDialogCancel>
