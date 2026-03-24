@@ -7,6 +7,7 @@ import { ShoppingBag, Clock, Package, DollarSign, Download, RotateCcw, AlertTria
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 import {
   Dialog,
   DialogContent,
@@ -18,6 +19,8 @@ import {
 export default function AdminDashboard() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { data: stats, isLoading } = useGetAdminStats();
   const [resetTarget, setResetTarget] = useState<"orders" | "revenue" | null>(null);
 
@@ -141,28 +144,30 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Total Revenue */}
-          <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 hover:shadow-md transition-shadow">
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-green-100 text-green-600">
-                <DollarSign className="w-7 h-7" />
+          {/* Total Revenue — Admin only */}
+          {isAdmin && (
+            <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 hover:shadow-md transition-shadow">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-green-100 text-green-600">
+                  <DollarSign className="w-7 h-7" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-muted-foreground mb-1">إجمالي الإيرادات</p>
+                  <h3 className="text-2xl font-bold text-foreground">{stats?.totalRevenue || 0} ₪</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">قيمة المنتجات فقط</p>
+                </div>
               </div>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-muted-foreground mb-1">إجمالي الإيرادات</p>
-                <h3 className="text-2xl font-bold text-foreground">{stats?.totalRevenue || 0} ₪</h3>
-                <p className="text-xs text-muted-foreground mt-0.5">قيمة المنتجات فقط</p>
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full gap-2 rounded-xl text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40"
+                onClick={() => setResetTarget("revenue")}
+              >
+                <RotateCcw className="w-3 h-3" />
+                تصفير العداد
+              </Button>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full gap-2 rounded-xl text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40"
-              onClick={() => setResetTarget("revenue")}
-            >
-              <RotateCcw className="w-3 h-3" />
-              تصفير العداد
-            </Button>
-          </div>
+          )}
 
         </div>
 
