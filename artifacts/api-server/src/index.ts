@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { seedDefaultUsers } from "./seed";
+import { runSeed } from "./seed";
 
 const rawPort = process.env["PORT"];
 
@@ -23,5 +23,5 @@ app.listen(port, (err) => {
   }
 
   logger.info({ port }, "Server listening");
-  seedDefaultUsers();
+  runSeed();
 });
