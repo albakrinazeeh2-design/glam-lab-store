@@ -92,7 +92,7 @@ export function Layout({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background font-sans" dir="rtl">
       {/* Static Top Bar */}
       <div className="bg-foreground text-background py-1.5 text-center text-sm font-medium">
-        شحن مجاني للطلبات فوق 300 ₪ ✨
+        شحن مجاني للطلبات فوق 600 ₪ ✨
       </div>
 
       {/* Active Promotion Banners */}
@@ -373,9 +373,9 @@ export function Layout({ children }: { children: ReactNode }) {
               </h4>
               <ul className="space-y-3">
                 <li><Link href="/contact" className="text-muted-foreground hover:text-primary transition-colors">اتصل بنا</Link></li>
-                <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors">سياسة الاسترجاع</a></li>
+                <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors">سياسة التبديل (لا استرجاع)</a></li>
                 <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors">الأسئلة الشائعة</a></li>
-                <li><a href="#" className="text-muted-foreground hover:text-primary transition-colors">تتبع الطلب</a></li>
+                <li><Link href="/track-order" className="text-muted-foreground hover:text-primary transition-colors">تتبع الطلب</Link></li>
               </ul>
             </div>
 

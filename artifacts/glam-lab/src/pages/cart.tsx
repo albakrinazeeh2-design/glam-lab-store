@@ -60,9 +60,14 @@ export default function CartPage() {
           </div>
           <h1 className="text-4xl font-bold font-heading mb-4">شكراً لك!</h1>
           <p className="text-xl text-muted-foreground mb-8">تم استلام طلبك بنجاح. سنتواصل معك قريباً لتأكيد الطلب والتوصيل.</p>
-          <Link href="/" className="inline-block px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg hover:-translate-y-1 transition-all">
-            العودة للرئيسية
-          </Link>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Link href="/track-order" className="inline-block px-8 py-4 bg-secondary text-foreground font-bold rounded-xl border border-border hover:-translate-y-1 transition-all">
+              تتبع طلبك
+            </Link>
+            <Link href="/" className="inline-block px-8 py-4 bg-primary text-white font-bold rounded-xl shadow-lg hover:-translate-y-1 transition-all">
+              العودة للرئيسية
+            </Link>
+          </div>
         </div>
       </Layout>
     );
@@ -87,7 +92,9 @@ export default function CartPage() {
     );
   }
 
-  const shippingCost = shippingZone?.price ?? 0;
+  const FREE_SHIPPING_THRESHOLD = 600;
+  const isFreeShipping = cart.total >= FREE_SHIPPING_THRESHOLD;
+  const shippingCost = isFreeShipping ? 0 : (shippingZone?.price ?? 0);
   const grandTotal = cart.total + shippingCost;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -164,6 +171,17 @@ export default function CartPage() {
                 <span>{cart.total} ₪</span>
               </div>
 
+              {/* Free shipping notice */}
+              {isFreeShipping ? (
+                <div className="mb-4 bg-green-50 border border-green-200 text-green-700 rounded-xl px-4 py-3 text-sm font-bold flex items-center gap-2">
+                  🎉 مبروك! طلبك يستحق شحناً مجانياً
+                </div>
+              ) : (
+                <div className="mb-2 text-xs text-muted-foreground bg-secondary/50 rounded-lg px-3 py-2">
+                  أضيفي منتجات بقيمة <strong>{600 - cart.total} ₪</strong> إضافية للحصول على شحن مجاني
+                </div>
+              )}
+
               {/* Shipping zone selector */}
               <div className="mb-4">
                 <div className="flex items-center gap-2 mb-2">
@@ -183,7 +201,11 @@ export default function CartPage() {
                       }`}
                     >
                       <span>{zone.label}</span>
-                      <span className="font-bold">{zone.price} ₪</span>
+                      {isFreeShipping ? (
+                        <span className="font-bold text-green-600">مجاني 🎉</span>
+                      ) : (
+                        <span className="font-bold">{zone.price} ₪</span>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -192,7 +214,7 @@ export default function CartPage() {
               <div className="flex justify-between items-center mb-2 text-muted-foreground text-sm">
                 <span>رسوم التوصيل</span>
                 <span className={shippingZone ? "font-bold text-foreground" : "text-muted-foreground"}>
-                  {shippingZone ? `${shippingCost} ₪` : "اختر المنطقة"}
+                  {!shippingZone ? "اختر المنطقة" : isFreeShipping ? <span className="text-green-600 font-bold">مجاني</span> : `${shippingCost} ₪`}
                 </span>
               </div>
               

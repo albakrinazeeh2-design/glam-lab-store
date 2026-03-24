@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { ordersTable, cartItemsTable, productsTable } from "@workspace/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -65,6 +65,39 @@ router.post("/orders", async (req, res) => {
     });
   } catch (err) {
     req.log.error({ err }, "Failed to create order");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+router.get("/orders/track", async (req, res) => {
+  try {
+    const { phone, id } = req.query;
+    if (!phone) {
+      res.status(400).json({ error: "رقم الهاتف مطلوب" });
+      return;
+    }
+    const conditions = [eq(ordersTable.phone, String(phone).trim())];
+    if (id) conditions.push(eq(ordersTable.id, Number(id)));
+    const orders = await db
+      .select()
+      .from(ordersTable)
+      .where(and(...conditions))
+      .orderBy(desc(ordersTable.createdAt));
+    if (orders.length === 0) {
+      res.status(404).json({ error: "لم يتم العثور على أي طلبات بهذا الرقم" });
+      return;
+    }
+    res.json(orders.map(o => ({
+      id: o.id,
+      status: o.status,
+      total: Number(o.total),
+      shippingCost: Number(o.shippingCost ?? 0),
+      createdAt: o.createdAt?.toISOString() ?? new Date().toISOString(),
+      itemCount: Array.isArray(o.items) ? (o.items as unknown[]).length : 0,
+      customerName: (o.customerName ?? "").split(" ")[0],
+    })));
+  } catch (err) {
+    req.log.error({ err }, "Failed to track order");
     res.status(500).json({ error: "Internal server error" });
   }
 });

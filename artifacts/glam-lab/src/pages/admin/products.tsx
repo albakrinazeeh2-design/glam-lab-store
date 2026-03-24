@@ -379,7 +379,7 @@ export default function AdminProducts() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-bold">نسبة الخصم %</label>
+                      <label className="text-sm font-bold">نسبة الخصم % <span className="text-muted-foreground font-normal text-xs">(اختياري)</span></label>
                       <div className="flex gap-2 items-center">
                         <Input type="number" min={0} max={100} step={1} placeholder="مثال: 20"
                           className="rounded-xl" dir="ltr"

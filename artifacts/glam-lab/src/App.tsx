@@ -12,6 +12,7 @@ import CartPage from "./pages/cart";
 import WishlistPage from "./pages/wishlist";
 import ContactPage from "./pages/contact";
 import LoginPage from "./pages/login";
+import TrackOrderPage from "./pages/track-order";
 import NotFound from "./pages/not-found";
 
 // Admin Pages
@@ -52,6 +53,7 @@ function Router() {
       <Route path="/cart" component={CartPage} />
       <Route path="/wishlist" component={WishlistPage} />
       <Route path="/contact" component={ContactPage} />
+      <Route path="/track-order" component={TrackOrderPage} />
       
       {/* 404 */}
       <Route component={NotFound} />
