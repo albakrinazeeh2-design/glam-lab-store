@@ -70,10 +70,10 @@ export default function ContactPage() {
 
             <h2 className="text-xl font-bold font-heading mb-6">تابعنا على الشبكات الاجتماعية</h2>
             <div className="flex gap-4">
-              <a href="#" className="w-12 h-12 bg-card border border-border rounded-full flex items-center justify-center text-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
+              <a href="https://www.facebook.com/share/p/18BeFZ6ADu/" target="_blank" rel="noopener noreferrer" className="w-12 h-12 bg-card border border-border rounded-full flex items-center justify-center text-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
                 <Facebook className="w-5 h-5" />
               </a>
-              <a href="#" className="w-12 h-12 bg-card border border-border rounded-full flex items-center justify-center text-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
+              <a href="https://www.instagram.com/glam.lab.ps?igsh=MXdveHJtZnZpbndheg==" target="_blank" rel="noopener noreferrer" className="w-12 h-12 bg-card border border-border rounded-full flex items-center justify-center text-foreground hover:bg-primary hover:text-white hover:border-primary transition-all shadow-sm">
                 <Instagram className="w-5 h-5" />
               </a>
             </div>
