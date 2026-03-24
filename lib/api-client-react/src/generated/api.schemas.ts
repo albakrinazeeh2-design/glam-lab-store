@@ -116,6 +116,7 @@ export interface AdminStats {
   pendingOrders: number;
   totalProducts: number;
   totalRevenue: number;
+  statsResetAt?: string | null;
   recentOrders: Order[];
 }
 

@@ -1,12 +1,38 @@
+import { useState } from "react";
 import { AdminLayout } from "@/components/admin/admin-layout";
-import { useGetAdminStats } from "@workspace/api-client-react";
+import { useGetAdminStats, useResetAdminStats, getGetAdminStatsQueryKey } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { LoadingScreen } from "@/components/ui/loading-screen";
-import { ShoppingBag, Clock, Package, DollarSign, Download } from "lucide-react";
+import { ShoppingBag, Clock, Package, DollarSign, Download, RotateCcw, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 export default function AdminDashboard() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: stats, isLoading } = useGetAdminStats();
+  const [resetTarget, setResetTarget] = useState<"orders" | "revenue" | null>(null);
+
+  const resetMutation = useResetAdminStats({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
+        setResetTarget(null);
+        toast({ title: "تم التصفير بنجاح", description: "سيُحسب الإجمالي من لحظة التصفير." });
+      },
+      onError: () => {
+        toast({ title: "فشل التصفير", variant: "destructive" });
+      }
+    }
+  });
 
   if (isLoading) {
     return (
@@ -16,39 +42,12 @@ export default function AdminDashboard() {
     );
   }
 
-  const statCards = [
-    {
-      title: "إجمالي الطلبات",
-      value: stats?.totalOrders || 0,
-      icon: ShoppingBag,
-      color: "text-blue-600",
-      bg: "bg-blue-100 dark:bg-blue-900/20",
-    },
-    {
-      title: "طلبات قيد الانتظار",
-      value: stats?.pendingOrders || 0,
-      icon: Clock,
-      color: "text-yellow-600",
-      bg: "bg-yellow-100 dark:bg-yellow-900/20",
-    },
-    {
-      title: "إجمالي المنتجات",
-      value: stats?.totalProducts || 0,
-      icon: Package,
-      color: "text-purple-600",
-      bg: "bg-purple-100 dark:bg-purple-900/20",
-    },
-    {
-      title: "إجمالي الإيرادات",
-      value: `${stats?.totalRevenue || 0} ₪`,
-      icon: DollarSign,
-      color: "text-green-600",
-      bg: "bg-green-100 dark:bg-green-900/20",
-    },
-  ];
+  const resetDateText = stats?.statsResetAt
+    ? `منذ ${new Date(stats.statsResetAt).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}`
+    : null;
 
   const getStatusBadge = (status: string) => {
-    switch(status) {
+    switch (status) {
       case 'pending': return <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">قيد الانتظار</Badge>;
       case 'processing': return <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">جاري التجهيز</Badge>;
       case 'shipped': return <Badge variant="outline" className="bg-purple-50 text-purple-700 border-purple-200">تم الشحن</Badge>;
@@ -88,21 +87,83 @@ export default function AdminDashboard() {
         <div>
           <h2 className="text-3xl font-bold font-heading">نظرة عامة</h2>
           <p className="text-muted-foreground mt-1">مرحباً بك في لوحة تحكم Glam Lab. إليك ملخص لأداء متجرك.</p>
+          {resetDateText && (
+            <p className="text-xs text-muted-foreground mt-2 bg-secondary/50 inline-block px-3 py-1 rounded-full">
+              📅 الإحصائيات محسوبة {resetDateText}
+            </p>
+          )}
         </div>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {statCards.map((card, idx) => (
-            <div key={idx} className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
-              <div className={`w-14 h-14 rounded-xl flex items-center justify-center ${card.bg} ${card.color}`}>
-                <card.icon className="w-7 h-7" />
+
+          {/* Total Orders */}
+          <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-blue-100 text-blue-600">
+                <ShoppingBag className="w-7 h-7" />
               </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground mb-1">{card.title}</p>
-                <h3 className="text-2xl font-bold text-foreground">{card.value}</h3>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground mb-1">إجمالي الطلبات</p>
+                <h3 className="text-2xl font-bold text-foreground">{stats?.totalOrders || 0}</h3>
               </div>
             </div>
-          ))}
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full gap-2 rounded-xl text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40"
+              onClick={() => setResetTarget("orders")}
+            >
+              <RotateCcw className="w-3 h-3" />
+              تصفير العداد
+            </Button>
+          </div>
+
+          {/* Pending Orders */}
+          <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-yellow-100 text-yellow-600">
+              <Clock className="w-7 h-7" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-1">طلبات قيد الانتظار</p>
+              <h3 className="text-2xl font-bold text-foreground">{stats?.pendingOrders || 0}</h3>
+            </div>
+          </div>
+
+          {/* Total Products */}
+          <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 flex items-center gap-4 hover:shadow-md transition-shadow">
+            <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-purple-100 text-purple-600">
+              <Package className="w-7 h-7" />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-muted-foreground mb-1">إجمالي المنتجات</p>
+              <h3 className="text-2xl font-bold text-foreground">{stats?.totalProducts || 0}</h3>
+            </div>
+          </div>
+
+          {/* Total Revenue */}
+          <div className="bg-card rounded-2xl p-6 shadow-sm border border-border/50 hover:shadow-md transition-shadow">
+            <div className="flex items-center gap-4 mb-4">
+              <div className="w-14 h-14 rounded-xl flex items-center justify-center bg-green-100 text-green-600">
+                <DollarSign className="w-7 h-7" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-muted-foreground mb-1">إجمالي الإيرادات</p>
+                <h3 className="text-2xl font-bold text-foreground">{stats?.totalRevenue || 0} ₪</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">قيمة المنتجات فقط</p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full gap-2 rounded-xl text-xs text-muted-foreground hover:text-destructive hover:border-destructive/40"
+              onClick={() => setResetTarget("revenue")}
+            >
+              <RotateCcw className="w-3 h-3" />
+              تصفير العداد
+            </Button>
+          </div>
+
         </div>
 
         {/* Recent Orders */}
@@ -167,6 +228,40 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Reset Confirmation Dialog */}
+      <Dialog open={!!resetTarget} onOpenChange={(open) => !open && setResetTarget(null)}>
+        <DialogContent dir="rtl" className="sm:max-w-[420px]">
+          <DialogHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-6 h-6 text-orange-500" />
+              </div>
+              <DialogTitle className="text-xl font-bold">
+                تصفير {resetTarget === "orders" ? "عداد الطلبات" : "عداد الإيرادات"}
+              </DialogTitle>
+            </div>
+            <DialogDescription className="text-muted-foreground">
+              سيُعاد حساب{" "}
+              <strong>{resetTarget === "orders" ? "إجمالي الطلبات" : "إجمالي الإيرادات"}</strong>{" "}
+              بدءاً من الآن فقط. لن تُحذف أي بيانات، بل سيُتجاهل ما قبل التصفير في العرض.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-3 mt-4 justify-end">
+            <Button variant="outline" className="rounded-xl" onClick={() => setResetTarget(null)}>
+              إلغاء
+            </Button>
+            <Button
+              className="rounded-xl gap-2 bg-orange-500 hover:bg-orange-600 text-white"
+              onClick={() => resetMutation.mutate()}
+              disabled={resetMutation.isPending}
+            >
+              <RotateCcw className="w-4 h-4" />
+              {resetMutation.isPending ? "جاري التصفير..." : "تأكيد التصفير"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 }

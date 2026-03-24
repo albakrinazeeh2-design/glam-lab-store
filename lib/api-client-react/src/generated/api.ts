@@ -2328,6 +2328,31 @@ export const deleteOrder = async (id: number, options?: RequestInit): Promise<{ 
   });
 };
 
+export const resetAdminStats = async (options?: RequestInit): Promise<{ success: boolean; resetAt: string }> => {
+  return customFetch<{ success: boolean; resetAt: string }>("/api/admin/stats/reset", {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const useResetAdminStats = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof resetAdminStats>>, TError, void, TContext>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const mutationKey = ["resetAdminStats"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof resetAdminStats>>, void> = () => {
+    return resetAdminStats(requestOptions);
+  };
+
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
 export const useDeleteOrder = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
   mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteOrder>>, TError, { id: number }, TContext>;
   request?: SecondParameter<typeof customFetch>;
