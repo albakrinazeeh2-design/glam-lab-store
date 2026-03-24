@@ -86,7 +86,7 @@ export function ProductCard({ product, activePromotion }: ProductCardProps) {
             <span className={`text-lg font-bold font-heading ${isOnAnyDeal ? "text-destructive" : "text-primary"}`}>
               {displayPrice} ₪
             </span>
-            {displayOriginal && (
+            {isOnAnyDeal && displayOriginal && (
               <span className="text-sm text-muted-foreground line-through">
                 {displayOriginal} ₪
               </span>
