@@ -50,13 +50,14 @@ router.get("/promotions", async (_req, res) => {
 
 router.post("/promotions", async (req, res) => {
   try {
-    const { name, nameAr, type, discountPercent, description, descriptionAr, bannerColor, active, startDate, endDate } = req.body;
+    const { name, nameAr, type, discountPercent, description, descriptionAr, bannerColor, active, startDate, endDate, productIds } = req.body;
     const [promo] = await db.insert(promotions).values({
       name, nameAr, type, discountPercent: Number(discountPercent),
       description, descriptionAr, bannerColor: bannerColor ?? "#000000",
       active: active ?? false,
       startDate: startDate ? new Date(startDate) : null,
       endDate: endDate ? new Date(endDate) : null,
+      productIds: Array.isArray(productIds) ? productIds.map(Number) : [],
     }).returning();
     return res.status(201).json({ ...promo, createdAt: promo.createdAt.toISOString() });
   } catch (e) {
@@ -68,13 +69,14 @@ router.post("/promotions", async (req, res) => {
 router.put("/promotions/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, nameAr, type, discountPercent, description, descriptionAr, bannerColor, active, startDate, endDate } = req.body;
+    const { name, nameAr, type, discountPercent, description, descriptionAr, bannerColor, active, startDate, endDate, productIds } = req.body;
     const [promo] = await db.update(promotions).set({
       name, nameAr, type, discountPercent: Number(discountPercent),
       description, descriptionAr, bannerColor,
       active: active ?? false,
       startDate: startDate ? new Date(startDate) : null,
       endDate: endDate ? new Date(endDate) : null,
+      productIds: Array.isArray(productIds) ? productIds.map(Number) : [],
     }).where(eq(promotions.id, id)).returning();
     if (!promo) return res.status(404).json({ error: "Not found" });
     return res.json({ ...promo, createdAt: promo.createdAt.toISOString() });

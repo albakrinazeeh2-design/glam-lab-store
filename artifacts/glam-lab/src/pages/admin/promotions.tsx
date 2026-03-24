@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { AdminLayout } from "@/components/admin/admin-layout";
-import { useListPromotions, useCreatePromotion, useUpdatePromotion, useDeletePromotion } from "@workspace/api-client-react";
+import { useListPromotions, useCreatePromotion, useUpdatePromotion, useDeletePromotion, useListProducts } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, Sparkles, X } from "lucide-react";
+import { Plus, Pencil, Trash2, Sparkles, X, Package, Search } from "lucide-react";
 
 type PromotionType = "black_friday" | "eid_al_fitr" | "eid_al_adha" | "national_day" | "new_year" | "back_to_school" | "summer_sale" | "custom";
 
@@ -28,6 +28,7 @@ const EMPTY_FORM = {
 
 export default function AdminPromotions() {
   const { data: promotions = [], refetch } = useListPromotions();
+  const { data: allProducts = [] } = useListProducts({});
   const createPromotion = useCreatePromotion();
   const updatePromotion = useUpdatePromotion();
   const deletePromotion = useDeletePromotion();
@@ -37,10 +38,19 @@ export default function AdminPromotions() {
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [selectedProductIds, setSelectedProductIds] = useState<number[]>([]);
+  const [productSearch, setProductSearch] = useState("");
 
   function set(k: string, v: any) { setForm(f => ({ ...f, [k]: v })); }
 
-  function openNew() { setEditId(null); setForm(EMPTY_FORM); setShowForm(true); }
+  function openNew() {
+    setEditId(null);
+    setForm(EMPTY_FORM);
+    setSelectedProductIds([]);
+    setProductSearch("");
+    setShowForm(true);
+  }
+
   function openEdit(p: any) {
     setEditId(p.id);
     setForm({
@@ -50,8 +60,32 @@ export default function AdminPromotions() {
       startDate: p.startDate ? p.startDate.slice(0, 10) : "",
       endDate: p.endDate ? p.endDate.slice(0, 10) : "",
     });
+    setSelectedProductIds(p.productIds ?? []);
+    setProductSearch("");
     setShowForm(true);
   }
+
+  function toggleProduct(id: number) {
+    setSelectedProductIds(prev =>
+      prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]
+    );
+  }
+
+  function selectAll() {
+    const filtered = filteredProducts.map((p: any) => p.id);
+    setSelectedProductIds(prev => {
+      const merged = [...new Set([...prev, ...filtered])];
+      return merged;
+    });
+  }
+
+  function clearAll() {
+    setSelectedProductIds([]);
+  }
+
+  const filteredProducts = allProducts.filter((p: any) =>
+    !productSearch || p.name.toLowerCase().includes(productSearch.toLowerCase())
+  );
 
   async function handleSave() {
     const payload = {
@@ -59,6 +93,7 @@ export default function AdminPromotions() {
       discountPercent: Number(form.discountPercent),
       startDate: form.startDate || undefined,
       endDate: form.endDate || undefined,
+      productIds: selectedProductIds,
     };
     try {
       if (editId) {
@@ -119,18 +154,22 @@ export default function AdminPromotions() {
           )}
           {promotions.map((p: any) => {
             const c = cfg(p.type);
+            const count = p.productIds?.length ?? 0;
             return (
               <div key={p.id} className="bg-card border rounded-xl overflow-hidden flex flex-col sm:flex-row">
-                {/* Color stripe */}
                 <div className={`${c.bg} w-full sm:w-2 flex-shrink-0 h-2 sm:h-auto`} />
                 <div className="flex-1 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex items-center gap-3 flex-1">
                     <span className="text-3xl">{c.emoji}</span>
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-semibold">{p.nameAr}</p>
                         <Badge variant={p.active ? "default" : "secondary"}>
                           {p.active ? "نشط" : "متوقف"}
+                        </Badge>
+                        <Badge variant="outline" className="gap-1">
+                          <Package className="w-3 h-3" />
+                          {count === 0 ? "لا منتجات" : `${count} منتج`}
                         </Badge>
                       </div>
                       <p className="text-xs text-muted-foreground">{c.label} · خصم {p.discountPercent}%</p>
@@ -155,7 +194,7 @@ export default function AdminPromotions() {
       {/* Form Modal */}
       {showForm && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={e => e.target === e.currentTarget && setShowForm(false)}>
-          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">
+          <div className="bg-card rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto" dir="rtl">
             <div className="flex items-center justify-between p-5 border-b sticky top-0 bg-card z-10">
               <h3 className="font-bold text-lg">{editId ? "تعديل العرض" : "عرض جديد"}</h3>
               <Button variant="ghost" size="icon" onClick={() => setShowForm(false)}><X className="w-4 h-4" /></Button>
@@ -213,6 +252,80 @@ export default function AdminPromotions() {
                   <input type="date" value={form.endDate} onChange={e => set("endDate", e.target.value)}
                     className="w-full border rounded-lg px-3 py-2 text-sm bg-muted/30 focus:outline-none focus:ring-2 focus:ring-primary/30" />
                 </div>
+              </div>
+
+              {/* Product Selector */}
+              <div className="border rounded-xl overflow-hidden">
+                <div className="bg-muted/40 px-4 py-3 flex items-center justify-between border-b">
+                  <div className="flex items-center gap-2">
+                    <Package className="w-4 h-4 text-primary" />
+                    <span className="text-sm font-semibold">المنتجات المشمولة بالخصم</span>
+                    {selectedProductIds.length > 0 && (
+                      <Badge className="text-xs">{selectedProductIds.length} محدد</Badge>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={selectAll} className="text-xs text-primary hover:underline">تحديد الكل</button>
+                    <span className="text-muted-foreground">|</span>
+                    <button type="button" onClick={clearAll} className="text-xs text-destructive hover:underline">إلغاء الكل</button>
+                  </div>
+                </div>
+
+                {/* Search */}
+                <div className="px-3 py-2 border-b bg-background">
+                  <div className="relative">
+                    <Search className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                    <input
+                      value={productSearch}
+                      onChange={e => setProductSearch(e.target.value)}
+                      placeholder="ابحث عن منتج..."
+                      className="w-full text-xs border rounded-lg pr-8 pl-3 py-1.5 bg-muted/30 focus:outline-none focus:ring-1 focus:ring-primary/30"
+                    />
+                  </div>
+                </div>
+
+                {/* Products list */}
+                <div className="max-h-52 overflow-y-auto divide-y">
+                  {filteredProducts.length === 0 ? (
+                    <p className="text-center text-xs text-muted-foreground py-6">لا توجد منتجات</p>
+                  ) : filteredProducts.map((p: any) => {
+                    const checked = selectedProductIds.includes(p.id);
+                    return (
+                      <label key={p.id} className={`flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-muted/30 transition-colors ${checked ? "bg-primary/5" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleProduct(p.id)}
+                          className="accent-pink-500 w-4 h-4 rounded"
+                        />
+                        <div className="w-8 h-8 rounded-lg overflow-hidden bg-secondary flex-shrink-0">
+                          {p.imageUrl ? (
+                            <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                              <Package className="w-4 h-4" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium truncate">{p.name}</p>
+                          <p className="text-xs text-muted-foreground">{p.price} ₪</p>
+                        </div>
+                        {checked && (
+                          <span className="text-xs text-primary font-semibold flex-shrink-0">
+                            → {Math.round(p.price * (1 - form.discountPercent / 100))} ₪
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+
+                {selectedProductIds.length > 0 && (
+                  <div className="px-4 py-2 bg-primary/5 border-t text-xs text-primary font-medium">
+                    ✓ سيُطبَّق خصم {form.discountPercent}% على {selectedProductIds.length} منتج عند تفعيل العرض
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center gap-3">

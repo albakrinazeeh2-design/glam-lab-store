@@ -1,4 +1,5 @@
 import { pgTable, text, timestamp, uuid, integer, boolean } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 
 export const promotions = pgTable("promotions", {
@@ -13,6 +14,7 @@ export const promotions = pgTable("promotions", {
   active: boolean("active").notNull().default(false),
   startDate: timestamp("start_date"),
   endDate: timestamp("end_date"),
+  productIds: integer("product_ids").array().default(sql`ARRAY[]::integer[]`),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

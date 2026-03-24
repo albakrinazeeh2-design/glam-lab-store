@@ -8,7 +8,7 @@ interface ProductCardProps {
   activePromotion?: Promotion | null;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product, activePromotion }: ProductCardProps) {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const isFav = isInWishlist(product.id);
 
@@ -16,9 +16,16 @@ export function ProductCard({ product }: ProductCardProps) {
     ? product.imageUrl 
     : "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800&q=80";
 
-  const displayPrice = product.price;
-  const displayOriginal = product.originalPrice ?? null;
-  const isOnAnyDeal = product.onSale && !!displayOriginal;
+  // Promo applies only if product is explicitly listed in the promotion's productIds
+  const promoProductIds: number[] = (activePromotion as any)?.productIds ?? [];
+  const promoApplies = activePromotion && promoProductIds.length > 0 && promoProductIds.includes(product.id);
+  const promoDiscountedPrice = promoApplies
+    ? Math.round(product.price * (1 - (activePromotion!.discountPercent) / 100))
+    : null;
+
+  const displayPrice = promoDiscountedPrice ?? product.price;
+  const displayOriginal = promoDiscountedPrice ? product.price : (product.originalPrice ?? null);
+  const isOnAnyDeal = (product.onSale && !!product.originalPrice) || !!promoDiscountedPrice;
 
   return (
     <div className="group relative bg-card rounded-2xl border border-border/50 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full">
@@ -29,7 +36,15 @@ export function ProductCard({ product }: ProductCardProps) {
             جديد
           </span>
         )}
-        {isOnAnyDeal && (
+        {promoDiscountedPrice && (
+          <span
+            style={{ backgroundColor: (activePromotion as any)?.bannerColor ?? "#e11d48" }}
+            className="text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm"
+          >
+            {activePromotion!.discountPercent}% خصم
+          </span>
+        )}
+        {!promoDiscountedPrice && product.onSale && !!product.originalPrice && (
           <span className="bg-destructive text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
             خصم
           </span>
@@ -55,9 +70,6 @@ export function ProductCard({ product }: ProductCardProps) {
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
         />
-        {isOnAnyDeal && (
-          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
-        )}
       </Link>
 
       {/* Content Area */}
