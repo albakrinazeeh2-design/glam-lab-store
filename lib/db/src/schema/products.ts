@@ -14,6 +14,7 @@ export const productsTable = pgTable("products", {
   categoryId: integer("category_id").references(() => categoriesTable.id).notNull(),
   sizes: json("sizes").$type<string[]>().default([]),
   colors: json("colors").$type<string[]>().default([]),
+  discountPercent: integer("discount_percent").default(0),
   isNew: boolean("is_new").default(false).notNull(),
   onSale: boolean("on_sale").default(false).notNull(),
   inStock: boolean("in_stock").default(true).notNull(),

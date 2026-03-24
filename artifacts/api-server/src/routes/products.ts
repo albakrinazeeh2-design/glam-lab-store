@@ -17,6 +17,7 @@ const productWithCategory = {
   categoryName: categoriesTable.name,
   sizes: productsTable.sizes,
   colors: productsTable.colors,
+  discountPercent: productsTable.discountPercent,
   isNew: productsTable.isNew,
   onSale: productsTable.onSale,
   inStock: productsTable.inStock,
@@ -57,7 +58,7 @@ router.post("/products", async (req, res) => {
   try {
     const {
       name, description, price, originalPrice, imageUrl, images,
-      categoryId, sizes, colors, isNew, onSale, inStock,
+      categoryId, sizes, colors, discountPercent, isNew, onSale, inStock,
     } = req.body;
     const [product] = await db.insert(productsTable).values({
       name,
@@ -69,6 +70,7 @@ router.post("/products", async (req, res) => {
       categoryId,
       sizes: sizes ?? [],
       colors: colors ?? [],
+      discountPercent: discountPercent != null ? Number(discountPercent) : 0,
       isNew: isNew ?? false,
       onSale: onSale ?? false,
       inStock: inStock ?? true,
@@ -106,7 +108,7 @@ router.put("/products/:id", async (req, res) => {
     const id = Number(req.params.id);
     const {
       name, description, price, originalPrice, imageUrl, images,
-      categoryId, sizes, colors, isNew, onSale, inStock,
+      categoryId, sizes, colors, discountPercent, isNew, onSale, inStock,
     } = req.body;
     await db.update(productsTable).set({
       name,
@@ -118,6 +120,7 @@ router.put("/products/:id", async (req, res) => {
       categoryId,
       sizes: sizes ?? [],
       colors: colors ?? [],
+      discountPercent: discountPercent != null ? Number(discountPercent) : 0,
       isNew: isNew ?? false,
       onSale: onSale ?? false,
       inStock: inStock ?? true,
