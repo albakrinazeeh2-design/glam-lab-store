@@ -30,16 +30,23 @@ export function ProductCard({ product, activePromotion }: ProductCardProps) {
   // Promo applies only if product is explicitly listed in the promotion's productIds
   const promoProductIds: number[] = (activePromotion as any)?.productIds ?? [];
   const promoApplies = activePromotion && promoProductIds.length > 0 && promoProductIds.includes(product.id);
+
+  // When promo applies, always use the original price as the base (promo replaces any existing discount)
+  const baseForPromo = product.originalPrice ? Number(product.originalPrice) : Number(product.price);
   const promoDiscountedPrice = promoApplies
-    ? Math.round(product.price * (1 - (activePromotion!.discountPercent) / 100))
+    ? Math.round(baseForPromo * (1 - (activePromotion!.discountPercent) / 100))
     : null;
 
-  // Product's own discount percent (from admin input)
+  // Product's own discount percent (only relevant when no promo applies)
   const ownDiscountPct = product.discountPercent ?? 0;
 
-  const displayPrice = promoDiscountedPrice ?? product.price;
-  const displayOriginal = promoDiscountedPrice ? product.price : (product.originalPrice ?? null);
-  const isOnAnyDeal = (product.onSale && !!product.originalPrice) || !!promoDiscountedPrice;
+  const displayPrice = promoDiscountedPrice ?? Number(product.price);
+  // When promo applies show baseForPromo crossed-out; otherwise show product's own originalPrice if any
+  const displayOriginal = promoDiscountedPrice
+    ? (baseForPromo !== promoDiscountedPrice ? baseForPromo : null)
+    : (product.originalPrice ?? null);
+  // Product's own deal only counts when no promo overrides it
+  const isOnAnyDeal = (!promoApplies && product.onSale && !!product.originalPrice) || !!promoDiscountedPrice;
 
   // Promo style for the ribbon
   const promoStyle = promoApplies
