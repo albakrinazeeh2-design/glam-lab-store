@@ -18,6 +18,7 @@ export default function ProductDetail() {
   const { toggleWishlist, isInWishlist } = useWishlist();
 
   const [selectedSize, setSelectedSize] = useState<string>("");
+  const [selectedColor, setSelectedColor] = useState<string>("");
   const [quantity, setQuantity] = useState(1);
 
   const { mutate: addToCart, isPending: adding } = useAddToCart({
@@ -52,11 +53,20 @@ export default function ProductDetail() {
       });
       return;
     }
+    if (product.colors && product.colors.length > 0 && !selectedColor) {
+      toast({
+        title: "تنبيه",
+        description: "الرجاء اختيار اللون أولاً",
+        variant: "destructive"
+      });
+      return;
+    }
     addToCart({
       data: {
         sessionId,
         productId: product.id,
         size: selectedSize,
+        ...(selectedColor ? { color: selectedColor } : {}),
         quantity
       }
     });
@@ -150,7 +160,12 @@ export default function ProductDetail() {
                       <button
                         key={color}
                         title={color}
-                        className="w-10 h-10 rounded-full border-4 border-transparent hover:scale-110 transition-all shadow-md hover:shadow-lg"
+                        onClick={() => setSelectedColor(color)}
+                        className={`w-10 h-10 rounded-full transition-all shadow-md hover:shadow-lg hover:scale-110 ${
+                          selectedColor === color
+                            ? 'ring-2 ring-offset-2 ring-primary scale-110 border-4 border-white'
+                            : 'border-4 border-transparent'
+                        }`}
                         style={{ backgroundColor: color }}
                       />
                     ))}
