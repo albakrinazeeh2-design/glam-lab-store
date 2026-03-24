@@ -1,18 +1,58 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { ShoppingBag, Heart, Search, User, Menu, X, Phone, LogIn, LogOut, LayoutDashboard } from "lucide-react";
-import { useState, useEffect, useRef } from "react";
+import { ShoppingBag, Heart, Search, User, Menu, X, Phone, LogIn, LogOut, LayoutDashboard, Tag } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "@/hooks/use-session";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { useGetCart } from "@workspace/api-client-react";
+import { useGetCart, useListActivePromotions, Promotion } from "@workspace/api-client-react";
 import { useAuth } from "@/hooks/use-auth";
+
+function PromoBanner({ promo, onDismiss }: { promo: Promotion; onDismiss: () => void }) {
+  const bg = promo.bannerColor ?? "#000000";
+  // Determine if background is light or dark for text color
+  const hex = bg.replace("#", "");
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const textColor = luminance > 0.5 ? "#000000" : "#ffffff";
+
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: 0.3 }}
+      style={{ backgroundColor: bg, color: textColor }}
+      className="relative overflow-hidden"
+    >
+      <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-center gap-3 text-sm font-bold">
+        <Tag className="w-4 h-4 shrink-0" />
+        <span>
+          🎉 {promo.nameAr} — خصم {promo.discountPercent}% على المنتجات!{" "}
+          <Link href="/products" style={{ color: textColor }} className="underline underline-offset-2 hover:opacity-80">
+            تسوّقي الآن ←
+          </Link>
+        </span>
+        <button
+          onClick={onDismiss}
+          className="absolute left-4 top-1/2 -translate-y-1/2 opacity-70 hover:opacity-100 transition-opacity"
+          aria-label="إغلاق"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+    </motion.div>
+  );
+}
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [dismissedPromos, setDismissedPromos] = useState<Set<string>>(new Set());
   const userMenuRef = useRef<HTMLDivElement>(null);
   
   const sessionId = useSession();
@@ -20,6 +60,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth();
   
   const { data: cartData } = useGetCart({ sessionId });
+  const { data: activePromotions } = useListActivePromotions();
+
+  const visiblePromos = (activePromotions ?? []).filter(p => !dismissedPromos.has(p.id));
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -47,10 +90,21 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-background font-sans" dir="rtl">
-      {/* Top Bar */}
+      {/* Static Top Bar */}
       <div className="bg-foreground text-background py-1.5 text-center text-sm font-medium">
         شحن مجاني للطلبات فوق 300 ₪ ✨
       </div>
+
+      {/* Active Promotion Banners */}
+      <AnimatePresence>
+        {visiblePromos.map(promo => (
+          <PromoBanner
+            key={promo.id}
+            promo={promo}
+            onDismiss={() => setDismissedPromos(prev => new Set([...prev, promo.id]))}
+          />
+        ))}
+      </AnimatePresence>
 
       {/* Header */}
       <header 
@@ -202,6 +256,22 @@ export function Layout({ children }: { children: ReactNode }) {
                   <X className="w-5 h-5" />
                 </button>
               </div>
+
+              {/* Active promos in mobile menu */}
+              {visiblePromos.length > 0 && (
+                <div className="mb-4 space-y-2">
+                  {visiblePromos.map(promo => (
+                    <div
+                      key={promo.id}
+                      style={{ backgroundColor: promo.bannerColor ?? "#000" }}
+                      className="rounded-xl px-3 py-2 text-white text-xs font-bold text-center"
+                    >
+                      🎉 {promo.nameAr} — خصم {promo.discountPercent}%
+                    </div>
+                  ))}
+                </div>
+              )}
+
               <nav className="flex flex-col gap-4 flex-1">
                 {navLinks.map((link) => (
                   <Link 

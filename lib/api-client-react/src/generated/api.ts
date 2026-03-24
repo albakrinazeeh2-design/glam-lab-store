@@ -1815,6 +1815,54 @@ export function useGetMe<
 /**
  * @summary List all promotions
  */
+export const getListActivePromotionsUrl = () => {
+  return `/api/promotions/active`;
+};
+
+export const listActivePromotions = async (
+  options?: RequestInit,
+): Promise<Promotion[]> => {
+  return customFetch<Promotion[]>(getListActivePromotionsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListActivePromotionsQueryKey = () => {
+  return [`/api/promotions/active`] as const;
+};
+
+export const getListActivePromotionsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listActivePromotions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listActivePromotions>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getListActivePromotionsQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listActivePromotions>>> = ({ signal }) =>
+    listActivePromotions({ signal, ...requestOptions });
+  return { queryKey, queryFn, staleTime: 30_000, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listActivePromotions>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export function useListActivePromotions<
+  TData = Awaited<ReturnType<typeof listActivePromotions>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listActivePromotions>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListActivePromotionsQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  query.queryKey = queryOptions.queryKey;
+  return query;
+}
+
 export const getListPromotionsUrl = () => {
   return `/api/promotions`;
 };

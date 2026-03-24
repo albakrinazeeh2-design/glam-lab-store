@@ -1,16 +1,30 @@
 import { Link } from "wouter";
 import { Heart, ShoppingCart } from "lucide-react";
 import { useWishlist } from "@/hooks/use-wishlist";
-import { Product } from "@workspace/api-client-react";
+import { Product, Promotion } from "@workspace/api-client-react";
 
-export function ProductCard({ product }: { product: Product }) {
+interface ProductCardProps {
+  product: Product;
+  activePromotion?: Promotion | null;
+}
+
+export function ProductCard({ product, activePromotion }: ProductCardProps) {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const isFav = isInWishlist(product.id);
 
-  // Use the API image if valid, otherwise fallback to unplash for visual demo if API data lacks images
   const imgSrc = product.imageUrl && product.imageUrl.trim() !== ""
     ? product.imageUrl 
     : "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800&q=80";
+
+  // Determine if promo applies to this product (promo active + product doesn't already have its own originalPrice)
+  const promoApplies = activePromotion && !product.originalPrice;
+  const promoDiscountedPrice = promoApplies
+    ? Math.round(product.price * (1 - activePromotion.discountPercent / 100))
+    : null;
+
+  const displayPrice = promoDiscountedPrice ?? product.price;
+  const displayOriginal = promoDiscountedPrice ? product.price : product.originalPrice;
+  const isOnAnyDeal = product.onSale || !!promoDiscountedPrice;
 
   return (
     <div className="group relative bg-card rounded-2xl border border-border/50 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full">
@@ -24,6 +38,14 @@ export function ProductCard({ product }: { product: Product }) {
         {product.onSale && (
           <span className="bg-destructive text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
             خصم
+          </span>
+        )}
+        {promoApplies && (
+          <span
+            style={{ backgroundColor: activePromotion.bannerColor ?? "#000" }}
+            className="text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm"
+          >
+            {activePromotion.discountPercent}% خصم
           </span>
         )}
       </div>
@@ -47,8 +69,9 @@ export function ProductCard({ product }: { product: Product }) {
           className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-out"
           loading="lazy"
         />
-        {/* Overlay on hover */}
-        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+        {isOnAnyDeal && (
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+        )}
       </Link>
 
       {/* Content Area */}
@@ -62,12 +85,12 @@ export function ProductCard({ product }: { product: Product }) {
         
         <div className="mt-auto pt-4 flex items-end justify-between">
           <div className="flex flex-col">
-            <span className="text-lg font-bold text-primary font-heading">
-              {product.price} ₪
+            <span className={`text-lg font-bold font-heading ${isOnAnyDeal ? "text-destructive" : "text-primary"}`}>
+              {displayPrice} ₪
             </span>
-            {product.originalPrice && (
+            {displayOriginal && (
               <span className="text-sm text-muted-foreground line-through">
-                {product.originalPrice} ₪
+                {displayOriginal} ₪
               </span>
             )}
           </div>

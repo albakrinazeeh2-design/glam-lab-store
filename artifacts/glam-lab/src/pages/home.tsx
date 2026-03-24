@@ -4,7 +4,7 @@ import { Link } from "wouter";
 import { motion } from "framer-motion";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import { useListProducts, useListCategories } from "@workspace/api-client-react";
+import { useListProducts, useListCategories, useListActivePromotions } from "@workspace/api-client-react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback } from "react";
@@ -15,6 +15,8 @@ export default function Home() {
   const { data: newProducts, isLoading: newLoading } = useListProducts({ isNew: true });
   const { data: saleProducts, isLoading: saleLoading } = useListProducts({ onSale: true });
   const { data: categories, isLoading: catLoading } = useListCategories();
+  const { data: activePromotions } = useListActivePromotions();
+  const activePromotion = activePromotions?.[0] ?? null;
 
   const scrollPrev = useCallback(() => heroApi && heroApi.scrollPrev(), [heroApi]);
   const scrollNext = useCallback(() => heroApi && heroApi.scrollNext(), [heroApi]);
@@ -115,7 +117,7 @@ export default function Home() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {newProducts?.slice(0, 4).map(product => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} activePromotion={activePromotion} />
             ))}
           </div>
           
@@ -160,7 +162,7 @@ export default function Home() {
           
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {saleProducts.slice(0, 4).map(product => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} activePromotion={activePromotion} />
             ))}
           </div>
         </section>

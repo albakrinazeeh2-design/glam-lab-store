@@ -5,6 +5,34 @@ import { eq } from "drizzle-orm";
 
 const router = Router();
 
+function isPromotionActive(p: { active: boolean; startDate: Date | null; endDate: Date | null }) {
+  if (!p.active) return false;
+  const now = new Date();
+  if (p.startDate && now < p.startDate) return false;
+  if (p.endDate && now > p.endDate) return false;
+  return true;
+}
+
+function formatPromo(p: typeof promotions.$inferSelect) {
+  return {
+    ...p,
+    startDate: p.startDate?.toISOString() ?? null,
+    endDate: p.endDate?.toISOString() ?? null,
+    createdAt: p.createdAt.toISOString(),
+  };
+}
+
+router.get("/promotions/active", async (_req, res) => {
+  try {
+    const all = await db.select().from(promotions).where(eq(promotions.active, true));
+    const active = all.filter(isPromotionActive).map(formatPromo);
+    return res.json(active);
+  } catch (e) {
+    console.error(e);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.get("/promotions", async (_req, res) => {
   try {
     const all = await db.select().from(promotions).orderBy(promotions.createdAt);

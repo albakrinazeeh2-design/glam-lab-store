@@ -1,6 +1,6 @@
 import { Layout } from "@/components/layout";
 import { ProductCard } from "@/components/product-card";
-import { useListProducts, useListCategories } from "@workspace/api-client-react";
+import { useListProducts, useListCategories, useListActivePromotions } from "@workspace/api-client-react";
 import { useSearch } from "wouter";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { Filter, Search, X } from "lucide-react";
@@ -25,6 +25,8 @@ export default function Products() {
   });
   
   const { data: categories } = useListCategories();
+  const { data: activePromotions } = useListActivePromotions();
+  const activePromotion = activePromotions?.[0] ?? null;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -156,7 +158,7 @@ export default function Products() {
           ) : products && products.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {products.map(product => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} activePromotion={activePromotion} />
               ))}
             </div>
           ) : (
