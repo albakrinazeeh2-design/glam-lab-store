@@ -8,7 +8,7 @@ export function ProductCard({ product }: { product: Product }) {
   const isFav = isInWishlist(product.id);
 
   // Use the API image if valid, otherwise fallback to unplash for visual demo if API data lacks images
-  const imgSrc = product.imageUrl && product.imageUrl.startsWith('http') 
+  const imgSrc = product.imageUrl && product.imageUrl.trim() !== ""
     ? product.imageUrl 
     : "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800&q=80";
 
