@@ -13,6 +13,7 @@ interface AuthContextValue {
   token: string | null;
   login: (token: string, user: UserInfo) => void;
   logout: () => void;
+  updateUser: (user: UserInfo) => void;
   isAdmin: boolean;
   isEmployee: boolean;
   isStaff: boolean;
@@ -23,6 +24,7 @@ const AuthContext = createContext<AuthContextValue>({
   token: null,
   login: () => {},
   logout: () => {},
+  updateUser: () => {},
   isAdmin: false,
   isEmployee: false,
   isStaff: false,
@@ -72,12 +74,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.removeItem("glamlab-admin-authenticated");
   }
 
+  function updateUser(newUser: UserInfo) {
+    setUser(newUser);
+    localStorage.setItem("glamlab_user", JSON.stringify(newUser));
+  }
+
   const isAdmin = user?.role === "admin";
   const isEmployee = user?.role === "employee";
   const isStaff = isAdmin || isEmployee;
 
   return (
-    <AuthContext.Provider value={{ user, token, login, logout, isAdmin, isEmployee, isStaff }}>
+    <AuthContext.Provider value={{ user, token, login, logout, updateUser, isAdmin, isEmployee, isStaff }}>
       {children}
     </AuthContext.Provider>
   );

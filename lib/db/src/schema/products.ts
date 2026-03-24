@@ -12,6 +12,7 @@ export const productsTable = pgTable("products", {
   imageUrl: text("image_url").notNull(),
   images: json("images").$type<string[]>().default([]),
   categoryId: integer("category_id").references(() => categoriesTable.id).notNull(),
+  categoryIds: json("category_ids").$type<number[]>().default([]),
   sizes: json("sizes").$type<string[]>().default([]),
   colors: json("colors").$type<string[]>().default([]),
   discountPercent: integer("discount_percent").default(0),

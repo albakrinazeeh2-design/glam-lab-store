@@ -8,6 +8,7 @@ import adminRouter from "./admin";
 import authRouter from "./auth";
 import promotionsRouter from "./promotions";
 import storageRouter from "./storage";
+import usersRouter from "./users";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(adminRouter);
 router.use(authRouter);
 router.use(promotionsRouter);
 router.use(storageRouter);
+router.use(usersRouter);
 
 export default router;

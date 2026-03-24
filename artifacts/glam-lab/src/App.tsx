@@ -22,6 +22,8 @@ import AdminProducts from "./pages/admin/products";
 import AdminCategories from "./pages/admin/categories";
 import AdminOrders from "./pages/admin/orders";
 import AdminPromotions from "./pages/admin/promotions";
+import AdminUsers from "./pages/admin/users";
+import AdminProfile from "./pages/admin/profile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -42,6 +44,8 @@ function Router() {
       <Route path="/admin/categories" component={AdminCategories} />
       <Route path="/admin/orders" component={AdminOrders} />
       <Route path="/admin/promotions" component={AdminPromotions} />
+      <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/profile" component={AdminProfile} />
 
       {/* Auth */}
       <Route path="/login" component={LoginPage} />

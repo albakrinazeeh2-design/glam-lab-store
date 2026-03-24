@@ -7,6 +7,7 @@ export const categoriesTable = pgTable("categories", {
   name: varchar("name", { length: 100 }).notNull(),
   slug: varchar("slug", { length: 100 }).notNull().unique(),
   icon: text("icon"),
+  imageUrl: text("image_url"),
 });
 
 export const insertCategorySchema = createInsertSchema(categoriesTable).omit({ id: true });

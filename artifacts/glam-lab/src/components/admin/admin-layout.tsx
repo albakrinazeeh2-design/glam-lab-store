@@ -10,7 +10,9 @@ import {
   X,
   Store,
   Sparkles,
-  User
+  User,
+  Users,
+  Settings
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -46,6 +48,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { href: "/admin/orders", icon: ShoppingCart, label: "الطلبات", adminOnly: false },
     { href: "/admin/categories", icon: Tags, label: "الفئات", adminOnly: true },
     { href: "/admin/promotions", icon: Sparkles, label: "العروض الخاصة", adminOnly: true },
+    { href: "/admin/users", icon: Users, label: "الموظفون", adminOnly: true },
+    { href: "/admin/profile", icon: Settings, label: "الإعدادات الشخصية", adminOnly: false },
   ];
 
   const visibleItems = navItems.filter(item => !item.adminOnly || isAdminOrOldToken);

@@ -113,6 +113,7 @@ export default function AdminProducts() {
   const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
   const [selectedColors, setSelectedColors] = useState<string[]>([]);
   const [customSize, setCustomSize] = useState("");
+  const [extraCategoryIds, setExtraCategoryIds] = useState<number[]>([]);
 
   async function uploadImage(file: File): Promise<string> {
     const res = await fetch(`${import.meta.env.BASE_URL}api/storage/uploads/request-url`, {
@@ -175,6 +176,7 @@ export default function AdminProducts() {
     setExtraImages([]);
     setSelectedSizes([]);
     setSelectedColors([]);
+    setExtraCategoryIds([]);
     setCustomSize("");
     reset({ name: "", description: "", price: 0, originalPrice: undefined, discountPercent: undefined, imageUrl: "", categoryId: 0, isNew: false, onSale: false, inStock: true });
     setIsFormOpen(true);
@@ -186,6 +188,8 @@ export default function AdminProducts() {
     setSelectedSizes(product.sizes ?? []);
     setSelectedColors(product.colors ?? []);
     setCustomSize("");
+    const existingCategoryIds: number[] = (product as any).categoryIds ?? [];
+    setExtraCategoryIds(existingCategoryIds.filter((id: number) => id !== product.categoryId));
     reset({ 
       name: product.name, 
       description: product.description || "", 
@@ -207,6 +211,8 @@ export default function AdminProducts() {
       return;
     }
     const allImages = [data.imageUrl, ...extraImages.filter(img => img !== data.imageUrl)];
+    // Build full categoryIds: primary + extra (no duplicates)
+    const allCategoryIds = Array.from(new Set([data.categoryId, ...extraCategoryIds]));
     const payload = {
       name: data.name,
       description: data.description,
@@ -215,6 +221,7 @@ export default function AdminProducts() {
       discountPercent: data.discountPercent ?? 0,
       imageUrl: data.imageUrl,
       categoryId: data.categoryId,
+      categoryIds: allCategoryIds,
       sizes: selectedSizes,
       colors: selectedColors,
       isNew: data.isNew,
@@ -349,9 +356,9 @@ export default function AdminProducts() {
                       {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
                     </div>
                     
-                    {/* Category */}
+                    {/* Primary Category */}
                     <div className="space-y-2">
-                      <label className="text-sm font-bold">الفئة <span className="text-red-500">*</span></label>
+                      <label className="text-sm font-bold">الفئة الرئيسية <span className="text-red-500">*</span></label>
                       <Controller
                         name="categoryId"
                         control={control}
@@ -363,12 +370,43 @@ export default function AdminProducts() {
                           >
                             <option value={0} disabled>اختر فئة...</option>
                             {categories?.map(c => (
-                              <option key={c.id} value={c.id}>{c.name}</option>
+                              <option key={c.id} value={c.id}>{c.icon} {c.name}</option>
                             ))}
                           </select>
                         )}
                       />
                       {errors.categoryId && <p className="text-xs text-destructive">{errors.categoryId.message}</p>}
+                    </div>
+
+                    {/* Extra Categories */}
+                    <div className="space-y-2">
+                      <label className="text-sm font-bold">
+                        فئات إضافية
+                        <span className="text-xs font-normal text-muted-foreground mr-2">(المنتج يظهر في أكثر من فئة)</span>
+                      </label>
+                      <div className="flex flex-wrap gap-2 p-3 rounded-xl border border-input bg-background/50">
+                        {categories?.map(c => {
+                          const primaryId = watch("categoryId");
+                          if (c.id === primaryId) return null;
+                          const checked = extraCategoryIds.includes(c.id);
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => setExtraCategoryIds(prev =>
+                                checked ? prev.filter(id => id !== c.id) : [...prev, c.id]
+                              )}
+                              className={`px-3 py-1 rounded-lg text-xs font-medium border-2 transition-all ${
+                                checked
+                                  ? "bg-primary/10 border-primary text-primary"
+                                  : "bg-background border-border text-muted-foreground hover:border-primary/50"
+                              }`}
+                            >
+                              {c.icon} {c.name}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     {/* Prices */}

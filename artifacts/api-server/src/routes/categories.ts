@@ -17,8 +17,8 @@ router.get("/categories", async (req, res) => {
 
 router.post("/categories", async (req, res) => {
   try {
-    const { name, slug, icon } = req.body;
-    const [category] = await db.insert(categoriesTable).values({ name, slug, icon: icon ?? null }).returning();
+    const { name, slug, icon, imageUrl } = req.body;
+    const [category] = await db.insert(categoriesTable).values({ name, slug, icon: icon ?? null, imageUrl: imageUrl ?? null }).returning();
     res.status(201).json(category);
   } catch (err) {
     req.log.error({ err }, "Failed to create category");
@@ -29,10 +29,10 @@ router.post("/categories", async (req, res) => {
 router.put("/categories/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const { name, slug, icon } = req.body;
+    const { name, slug, icon, imageUrl } = req.body;
     const [category] = await db
       .update(categoriesTable)
-      .set({ name, slug, icon: icon ?? null })
+      .set({ name, slug, icon: icon ?? null, imageUrl: imageUrl ?? null })
       .where(eq(categoriesTable.id, id))
       .returning();
     if (!category) { res.status(404).json({ error: "Category not found" }); return; }

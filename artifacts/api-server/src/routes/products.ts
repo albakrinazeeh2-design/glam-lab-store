@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { db } from "@workspace/db";
 import { productsTable, categoriesTable } from "@workspace/db/schema";
-import { eq, and, ilike } from "drizzle-orm";
+import { eq, and, ilike, or, sql } from "drizzle-orm";
 
 const router: IRouter = Router();
 
@@ -14,6 +14,7 @@ const productWithCategory = {
   imageUrl: productsTable.imageUrl,
   images: productsTable.images,
   categoryId: productsTable.categoryId,
+  categoryIds: productsTable.categoryIds,
   categoryName: categoriesTable.name,
   sizes: productsTable.sizes,
   colors: productsTable.colors,
@@ -29,7 +30,17 @@ router.get("/products", async (req, res) => {
   try {
     const { categoryId, search, onSale, isNew } = req.query;
     const conditions: ReturnType<typeof eq>[] = [];
-    if (categoryId) conditions.push(eq(productsTable.categoryId, Number(categoryId)));
+
+    if (categoryId) {
+      const cid = Number(categoryId);
+      // Match if primary categoryId OR if cid is in categoryIds array
+      conditions.push(
+        or(
+          eq(productsTable.categoryId, cid),
+          sql`${productsTable.categoryIds} @> ${JSON.stringify([cid])}::jsonb`
+        ) as any
+      );
+    }
     if (onSale === "true") conditions.push(eq(productsTable.onSale, true));
     if (isNew === "true") conditions.push(eq(productsTable.isNew, true));
 
@@ -58,7 +69,7 @@ router.post("/products", async (req, res) => {
   try {
     const {
       name, description, price, originalPrice, imageUrl, images,
-      categoryId, sizes, colors, discountPercent, isNew, onSale, inStock,
+      categoryId, categoryIds, sizes, colors, discountPercent, isNew, onSale, inStock,
     } = req.body;
     const [product] = await db.insert(productsTable).values({
       name,
@@ -68,6 +79,7 @@ router.post("/products", async (req, res) => {
       imageUrl,
       images: images ?? [],
       categoryId,
+      categoryIds: categoryIds ?? [],
       sizes: sizes ?? [],
       colors: colors ?? [],
       discountPercent: discountPercent != null ? Number(discountPercent) : 0,
@@ -108,7 +120,7 @@ router.put("/products/:id", async (req, res) => {
     const id = Number(req.params.id);
     const {
       name, description, price, originalPrice, imageUrl, images,
-      categoryId, sizes, colors, discountPercent, isNew, onSale, inStock,
+      categoryId, categoryIds, sizes, colors, discountPercent, isNew, onSale, inStock,
     } = req.body;
     await db.update(productsTable).set({
       name,
@@ -118,6 +130,7 @@ router.put("/products/:id", async (req, res) => {
       imageUrl,
       images: images ?? [],
       categoryId,
+      categoryIds: categoryIds ?? [],
       sizes: sizes ?? [],
       colors: colors ?? [],
       discountPercent: discountPercent != null ? Number(discountPercent) : 0,
