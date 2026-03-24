@@ -1,8 +1,9 @@
 import { AdminLayout } from "@/components/admin/admin-layout";
 import { useGetAdminStats } from "@workspace/api-client-react";
 import { LoadingScreen } from "@/components/ui/loading-screen";
-import { ShoppingBag, Clock, Package, DollarSign } from "lucide-react";
+import { ShoppingBag, Clock, Package, DollarSign, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export default function AdminDashboard() {
   const { data: stats, isLoading } = useGetAdminStats();
@@ -57,6 +58,30 @@ export default function AdminDashboard() {
     }
   };
 
+  const exportRevenues = () => {
+    const orders = stats?.recentOrders ?? [];
+    const rows = [
+      ["رقم الطلب", "العميل", "الهاتف", "العنوان", "قيمة المنتجات (₪)", "التاريخ", "الحالة"],
+      ...orders.map(o => [
+        `#${o.id}`,
+        o.customerName,
+        o.phone,
+        o.address,
+        ((o.total ?? 0) - (o.shippingCost ?? 0)).toFixed(2),
+        new Date(o.createdAt).toLocaleDateString('ar-EG'),
+        o.status,
+      ])
+    ];
+    const csvContent = "\uFEFF" + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `glamlab-revenues-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <AdminLayout>
       <div className="space-y-8">
@@ -84,6 +109,15 @@ export default function AdminDashboard() {
         <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
           <div className="p-6 border-b flex items-center justify-between">
             <h3 className="text-xl font-bold font-heading">أحدث الطلبات</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={exportRevenues}
+              className="gap-2 rounded-xl text-sm"
+            >
+              <Download className="w-4 h-4" />
+              تصدير الإيرادات (CSV)
+            </Button>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-sm">
@@ -92,31 +126,41 @@ export default function AdminDashboard() {
                   <th className="px-6 py-4 font-medium">رقم الطلب</th>
                   <th className="px-6 py-4 font-medium">العميل</th>
                   <th className="px-6 py-4 font-medium">التاريخ</th>
-                  <th className="px-6 py-4 font-medium">المبلغ</th>
+                  <th className="px-6 py-4 font-medium">قيمة المنتجات</th>
+                  <th className="px-6 py-4 font-medium">الشحن</th>
+                  <th className="px-6 py-4 font-medium">الإجمالي</th>
                   <th className="px-6 py-4 font-medium">الحالة</th>
                 </tr>
               </thead>
               <tbody className="divide-y border-t">
                 {stats?.recentOrders?.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="px-6 py-8 text-center text-muted-foreground">
+                    <td colSpan={7} className="px-6 py-8 text-center text-muted-foreground">
                       لا توجد طلبات حديثة
                     </td>
                   </tr>
                 ) : (
-                  stats?.recentOrders?.map((order) => (
-                    <tr key={order.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-6 py-4 font-medium">#{order.id}</td>
-                      <td className="px-6 py-4">{order.customerName}</td>
-                      <td className="px-6 py-4 text-muted-foreground">
-                        {new Date(order.createdAt).toLocaleDateString('ar-EG')}
-                      </td>
-                      <td className="px-6 py-4 font-bold">{order.total} ₪</td>
-                      <td className="px-6 py-4">
-                        {getStatusBadge(order.status)}
-                      </td>
-                    </tr>
-                  ))
+                  stats?.recentOrders?.map((order) => {
+                    const shipping = order.shippingCost ?? 0;
+                    const productTotal = (order.total - shipping).toFixed(2);
+                    return (
+                      <tr key={order.id} className="hover:bg-muted/30 transition-colors">
+                        <td className="px-6 py-4 font-medium">#{order.id}</td>
+                        <td className="px-6 py-4">{order.customerName}</td>
+                        <td className="px-6 py-4 text-muted-foreground">
+                          {new Date(order.createdAt).toLocaleDateString('ar-EG')}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-foreground">{productTotal} ₪</td>
+                        <td className="px-6 py-4 text-muted-foreground text-sm">
+                          {shipping > 0 ? `${shipping} ₪` : "—"}
+                        </td>
+                        <td className="px-6 py-4 font-bold text-primary">{order.total} ₪</td>
+                        <td className="px-6 py-4">
+                          {getStatusBadge(order.status)}
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

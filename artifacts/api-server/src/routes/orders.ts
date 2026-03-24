@@ -69,6 +69,18 @@ router.post("/orders", async (req, res) => {
   }
 });
 
+router.delete("/orders/:id", async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    const result = await db.delete(ordersTable).where(eq(ordersTable.id, id)).returning();
+    if (result.length === 0) { res.status(404).json({ error: "Order not found" }); return; }
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete order");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 router.put("/orders/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);

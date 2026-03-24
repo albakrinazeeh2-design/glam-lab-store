@@ -2318,3 +2318,30 @@ export function useGetStorageObject<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+export const getDeleteOrderUrl = (id: number) => `/api/orders/${id}`;
+
+export const deleteOrder = async (id: number, options?: RequestInit): Promise<{ success: boolean }> => {
+  return customFetch<{ success: boolean }>(getDeleteOrderUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const useDeleteOrder = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<Awaited<ReturnType<typeof deleteOrder>>, TError, { id: number }, TContext>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const mutationKey = ["deleteOrder"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteOrder>>, { id: number }> = (props) => {
+    return deleteOrder(props.id, requestOptions);
+  };
+
+  return useMutation({ mutationFn, ...mutationOptions });
+};

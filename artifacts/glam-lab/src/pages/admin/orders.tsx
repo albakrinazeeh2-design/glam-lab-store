@@ -3,6 +3,7 @@ import { AdminLayout } from "@/components/admin/admin-layout";
 import { 
   useListOrders, 
   useUpdateOrderStatus,
+  useDeleteOrder,
   getListOrdersQueryKey
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -10,7 +11,7 @@ import { LoadingScreen } from "@/components/ui/loading-screen";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, ChevronDown, Package, MapPin, Phone, User, MessageCircle } from "lucide-react";
+import { Search, ChevronDown, Package, MapPin, Phone, User, MessageCircle, Trash2, Download, AlertTriangle } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +23,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import type { Order } from "@workspace/api-client-react";
@@ -39,6 +41,7 @@ export default function AdminOrders() {
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
   
   const { data: orders, isLoading } = useListOrders();
   
@@ -51,8 +54,53 @@ export default function AdminOrders() {
     }
   });
 
+  const deleteOrderMutation = useDeleteOrder({
+    mutation: {
+      onSuccess: () => {
+        queryClient.invalidateQueries({ queryKey: getListOrdersQueryKey() });
+        setOrderToDelete(null);
+        setSelectedOrder(null);
+        toast({ title: "تم حذف الطلب بنجاح" });
+      },
+      onError: () => {
+        toast({ title: "فشل حذف الطلب", variant: "destructive" });
+      }
+    }
+  });
+
   const handleStatusChange = (orderId: number, newStatus: string) => {
     updateStatusMutation.mutate({ id: orderId, data: { status: newStatus } });
+  };
+
+  const handleDeleteConfirm = () => {
+    if (orderToDelete) {
+      deleteOrderMutation.mutate({ id: orderToDelete.id });
+    }
+  };
+
+  const exportRevenues = () => {
+    const allOrders = orders ?? [];
+    const rows = [
+      ["رقم الطلب", "العميل", "الهاتف", "العنوان", "ملاحظات", "قيمة المنتجات (₪)", "التاريخ", "الحالة"],
+      ...allOrders.map(o => [
+        `#${o.id}`,
+        o.customerName,
+        o.phone,
+        o.address,
+        o.notes ?? "",
+        ((o.total ?? 0) - (o.shippingCost ?? 0)).toFixed(2),
+        new Date(o.createdAt).toLocaleDateString('ar-EG'),
+        STATUSES.find(s => s.value === o.status)?.label ?? o.status,
+      ])
+    ];
+    const csvContent = "\uFEFF" + rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `glamlab-revenues-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const filteredOrders = orders?.filter(order => 
@@ -77,16 +125,25 @@ export default function AdminOrders() {
           <p className="text-muted-foreground mt-1">تتبع وعالج طلبات العملاء بكل سهولة.</p>
         </div>
 
-        <div className="bg-card rounded-2xl shadow-sm border border-border/50 p-4">
-           <div className="relative max-w-md">
-             <Search className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-             <Input 
-               placeholder="ابحث برقم الطلب، اسم العميل، رقم الهاتف..." 
-               className="pr-10 rounded-xl bg-secondary/50 border-transparent focus:bg-background"
-               value={searchTerm}
-               onChange={(e) => setSearchTerm(e.target.value)}
-             />
-           </div>
+        <div className="bg-card rounded-2xl shadow-sm border border-border/50 p-4 flex flex-wrap items-center gap-4">
+          <div className="relative flex-1 min-w-[200px] max-w-md">
+            <Search className="w-5 h-5 absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+            <Input 
+              placeholder="ابحث برقم الطلب، اسم العميل، رقم الهاتف..." 
+              className="pr-10 rounded-xl bg-secondary/50 border-transparent focus:bg-background"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={exportRevenues}
+            className="gap-2 rounded-xl whitespace-nowrap"
+          >
+            <Download className="w-4 h-4" />
+            تصدير الإيرادات (CSV)
+          </Button>
         </div>
 
         <div className="bg-card rounded-2xl shadow-sm border border-border/50 overflow-hidden">
@@ -102,7 +159,7 @@ export default function AdminOrders() {
                   <th className="px-6 py-4 font-medium">الشحن</th>
                   <th className="px-6 py-4 font-medium">الإجمالي شامل التوصيل</th>
                   <th className="px-6 py-4 font-medium">الحالة</th>
-                  <th className="px-6 py-4 font-medium w-32">تفاصيل</th>
+                  <th className="px-6 py-4 font-medium w-40">إجراءات</th>
                 </tr>
               </thead>
               <tbody className="divide-y border-t">
@@ -115,6 +172,8 @@ export default function AdminOrders() {
                 ) : (
                   filteredOrders?.map((order) => {
                     const statusConfig = getStatusConfig(order.status);
+                    const shipping = order.shippingCost ?? 0;
+                    const productTotal = (order.total - shipping).toFixed(2);
                     return (
                       <tr key={order.id} className="hover:bg-muted/30 transition-colors">
                         <td className="px-6 py-4 font-bold text-foreground">#{order.id}</td>
@@ -134,11 +193,9 @@ export default function AdminOrders() {
                             {order.items.reduce((acc, item) => acc + item.quantity, 0)} قطع
                           </Badge>
                         </td>
-                        <td className="px-6 py-4 text-foreground font-medium">
-                          {(order.total - (order.shippingCost ?? 0)).toFixed(2)} ₪
-                        </td>
+                        <td className="px-6 py-4 font-medium text-foreground">{productTotal} ₪</td>
                         <td className="px-6 py-4 text-muted-foreground text-sm">
-                          {(order.shippingCost ?? 0) > 0 ? `${order.shippingCost} ₪` : "—"}
+                          {shipping > 0 ? `${shipping} ₪` : "—"}
                         </td>
                         <td className="px-6 py-4 font-bold text-primary">{order.total} ₪</td>
                         <td className="px-6 py-4">
@@ -163,9 +220,19 @@ export default function AdminOrders() {
                           </DropdownMenu>
                         </td>
                         <td className="px-6 py-4">
-                          <Button variant="ghost" size="sm" className="h-8 rounded-lg text-primary hover:text-primary hover:bg-primary/10" onClick={() => setSelectedOrder(order)}>
-                            عرض التفاصيل
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <Button variant="ghost" size="sm" className="h-8 rounded-lg text-primary hover:text-primary hover:bg-primary/10" onClick={() => setSelectedOrder(order)}>
+                              تفاصيل
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 w-8 p-0 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => setOrderToDelete(order)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -185,9 +252,19 @@ export default function AdminOrders() {
                   <DialogTitle className="text-xl font-bold font-heading">
                     تفاصيل الطلب #{selectedOrder.id}
                   </DialogTitle>
-                  <Badge variant="outline" className={getStatusConfig(selectedOrder.status).class}>
-                    {getStatusConfig(selectedOrder.status).label}
-                  </Badge>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className={getStatusConfig(selectedOrder.status).class}>
+                      {getStatusConfig(selectedOrder.status).label}
+                    </Badge>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg"
+                      onClick={() => { setOrderToDelete(selectedOrder); setSelectedOrder(null); }}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
                 
                 <div className="px-6 py-6 max-h-[70vh] overflow-y-auto space-y-6">
@@ -299,6 +376,39 @@ export default function AdminOrders() {
                 </div>
               </>
             )}
+          </DialogContent>
+        </Dialog>
+
+        {/* Delete Confirmation Dialog */}
+        <Dialog open={!!orderToDelete} onOpenChange={(open) => !open && setOrderToDelete(null)}>
+          <DialogContent dir="rtl" className="sm:max-w-[420px]">
+            <DialogHeader>
+              <div className="flex items-center gap-3 mb-2">
+                <div className="w-12 h-12 bg-destructive/10 rounded-full flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-6 h-6 text-destructive" />
+                </div>
+                <DialogTitle className="text-xl font-bold">حذف الطلب</DialogTitle>
+              </div>
+              <DialogDescription className="text-muted-foreground">
+                هل أنت متأكد من حذف الطلب <strong>#{orderToDelete?.id}</strong> الخاص بـ <strong>{orderToDelete?.customerName}</strong>؟
+                <br />
+                <span className="text-destructive font-medium">لا يمكن التراجع عن هذا الإجراء.</span>
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-3 mt-4 justify-end">
+              <Button variant="outline" className="rounded-xl" onClick={() => setOrderToDelete(null)}>
+                إلغاء
+              </Button>
+              <Button
+                variant="destructive"
+                className="rounded-xl gap-2"
+                onClick={handleDeleteConfirm}
+                disabled={deleteOrderMutation.isPending}
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleteOrderMutation.isPending ? "جاري الحذف..." : "حذف الطلب"}
+              </Button>
+            </div>
           </DialogContent>
         </Dialog>
 
