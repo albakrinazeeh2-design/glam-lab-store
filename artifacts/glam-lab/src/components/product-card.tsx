@@ -8,7 +8,7 @@ interface ProductCardProps {
   activePromotion?: Promotion | null;
 }
 
-export function ProductCard({ product, activePromotion }: ProductCardProps) {
+export function ProductCard({ product }: ProductCardProps) {
   const { toggleWishlist, isInWishlist } = useWishlist();
   const isFav = isInWishlist(product.id);
 
@@ -16,15 +16,9 @@ export function ProductCard({ product, activePromotion }: ProductCardProps) {
     ? product.imageUrl 
     : "https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=800&q=80";
 
-  // Determine if promo applies to this product (promo active + product doesn't already have its own originalPrice)
-  const promoApplies = activePromotion && !product.originalPrice;
-  const promoDiscountedPrice = promoApplies
-    ? Math.round(product.price * (1 - activePromotion.discountPercent / 100))
-    : null;
-
-  const displayPrice = promoDiscountedPrice ?? product.price;
-  const displayOriginal = promoDiscountedPrice ? product.price : product.originalPrice;
-  const isOnAnyDeal = product.onSale || !!promoDiscountedPrice;
+  const displayPrice = product.price;
+  const displayOriginal = product.originalPrice ?? null;
+  const isOnAnyDeal = product.onSale && !!displayOriginal;
 
   return (
     <div className="group relative bg-card rounded-2xl border border-border/50 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden flex flex-col h-full">
@@ -35,17 +29,9 @@ export function ProductCard({ product, activePromotion }: ProductCardProps) {
             جديد
           </span>
         )}
-        {product.onSale && (
+        {isOnAnyDeal && (
           <span className="bg-destructive text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm">
             خصم
-          </span>
-        )}
-        {promoApplies && (
-          <span
-            style={{ backgroundColor: activePromotion.bannerColor ?? "#000" }}
-            className="text-white text-xs font-bold px-3 py-1 rounded-full shadow-sm"
-          >
-            {activePromotion.discountPercent}% خصم
           </span>
         )}
       </div>
