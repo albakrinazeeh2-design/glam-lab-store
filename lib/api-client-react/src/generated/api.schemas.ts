@@ -91,6 +91,7 @@ export interface CreateOrderRequest {
   phone: string;
   address: string;
   notes?: string;
+  shippingCost?: number;
 }
 
 export interface UpdateOrderStatusRequest {
@@ -105,6 +106,7 @@ export interface Order {
   notes?: string;
   items: CartItem[];
   total: number;
+  shippingCost?: number;
   status: string;
   createdAt: string;
 }

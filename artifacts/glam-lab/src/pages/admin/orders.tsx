@@ -98,7 +98,9 @@ export default function AdminOrders() {
                   <th className="px-6 py-4 font-medium">العميل</th>
                   <th className="px-6 py-4 font-medium">التاريخ</th>
                   <th className="px-6 py-4 font-medium">المنتجات</th>
-                  <th className="px-6 py-4 font-medium">المبلغ الإجمالي</th>
+                  <th className="px-6 py-4 font-medium">قيمة المنتجات</th>
+                  <th className="px-6 py-4 font-medium">الشحن</th>
+                  <th className="px-6 py-4 font-medium">الإجمالي شامل التوصيل</th>
                   <th className="px-6 py-4 font-medium">الحالة</th>
                   <th className="px-6 py-4 font-medium w-32">تفاصيل</th>
                 </tr>
@@ -106,7 +108,7 @@ export default function AdminOrders() {
               <tbody className="divide-y border-t">
                 {filteredOrders?.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={9} className="px-6 py-12 text-center text-muted-foreground">
                       لا توجد طلبات متطابقة
                     </td>
                   </tr>
@@ -131,6 +133,12 @@ export default function AdminOrders() {
                           <Badge variant="secondary" className="font-normal rounded-md">
                             {order.items.reduce((acc, item) => acc + item.quantity, 0)} قطع
                           </Badge>
+                        </td>
+                        <td className="px-6 py-4 text-foreground font-medium">
+                          {(order.total - (order.shippingCost ?? 0)).toFixed(2)} ₪
+                        </td>
+                        <td className="px-6 py-4 text-muted-foreground text-sm">
+                          {(order.shippingCost ?? 0) > 0 ? `${order.shippingCost} ₪` : "—"}
                         </td>
                         <td className="px-6 py-4 font-bold text-primary">{order.total} ₪</td>
                         <td className="px-6 py-4">
@@ -250,10 +258,22 @@ export default function AdminOrders() {
                     </div>
                   </div>
 
-                  {/* Total */}
-                  <div className="flex items-center justify-between p-4 bg-primary/5 rounded-xl border border-primary/20 mt-6">
-                    <span className="font-bold text-lg">الإجمالي الكلي:</span>
-                    <span className="font-bold text-2xl text-primary">{selectedOrder.total} ₪</span>
+                  {/* Total Breakdown */}
+                  <div className="space-y-2 mt-6 bg-primary/5 rounded-xl border border-primary/20 p-4">
+                    <div className="flex items-center justify-between text-sm text-muted-foreground">
+                      <span>قيمة المنتجات</span>
+                      <span>{(selectedOrder.total - (selectedOrder.shippingCost ?? 0)).toFixed(2)} ₪</span>
+                    </div>
+                    {(selectedOrder.shippingCost ?? 0) > 0 && (
+                      <div className="flex items-center justify-between text-sm text-muted-foreground">
+                        <span>رسوم التوصيل</span>
+                        <span>{selectedOrder.shippingCost} ₪</span>
+                      </div>
+                    )}
+                    <div className="flex items-center justify-between pt-2 border-t border-primary/20">
+                      <span className="font-bold text-lg">الإجمالي شامل التوصيل</span>
+                      <span className="font-bold text-2xl text-primary">{selectedOrder.total} ₪</span>
+                    </div>
                   </div>
 
                   {/* WhatsApp Send Button */}
@@ -262,7 +282,10 @@ export default function AdminOrders() {
                       const items = selectedOrder.items.map(
                         i => `• ${i.productName} (مقاس: ${i.size}${i.color ? ` | لون: ${i.color}` : ''}) × ${i.quantity} = ${Number(i.price) * i.quantity} ₪`
                       ).join('\n');
-                      const msg = `🛍️ طلب جديد #${selectedOrder.id}\n\n👤 العميل: ${selectedOrder.customerName}\n📞 الجوال: ${selectedOrder.phone}\n📍 العنوان: ${selectedOrder.address}${selectedOrder.notes ? '\n📝 ملاحظات: ' + selectedOrder.notes : ''}\n\n📦 المنتجات:\n${items}\n\n💰 الإجمالي: ${selectedOrder.total} ₪`;
+                      const shipping = selectedOrder.shippingCost ?? 0;
+                      const productsTotal = (selectedOrder.total - shipping).toFixed(2);
+                      const shippingLine = shipping > 0 ? `\n🚚 رسوم التوصيل: ${shipping} ₪` : '';
+                      const msg = `🛍️ طلب جديد #${selectedOrder.id}\n\n👤 العميل: ${selectedOrder.customerName}\n📞 الجوال: ${selectedOrder.phone}\n📍 العنوان: ${selectedOrder.address}${selectedOrder.notes ? '\n📝 ملاحظات: ' + selectedOrder.notes : ''}\n\n📦 المنتجات:\n${items}\n\n💰 قيمة المنتجات: ${productsTotal} ₪${shippingLine}\n💳 الإجمالي شامل التوصيل: ${selectedOrder.total} ₪`;
                       return `https://wa.me/970597118273?text=${encodeURIComponent(msg)}`;
                     })()}
                     target="_blank"

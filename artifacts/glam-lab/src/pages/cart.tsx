@@ -96,12 +96,13 @@ export default function CartPage() {
       toast({ title: "يرجى اختيار منطقة التوصيل", variant: "destructive" });
       return;
     }
-    const notesWithShipping = `${formData.notes ? formData.notes + "\n" : ""}منطقة التوصيل: ${shippingZone.label} (${shippingCost} ₪)`;
+    const notesWithShipping = `${formData.notes ? formData.notes + "\n" : ""}منطقة التوصيل: ${shippingZone.label}`;
     placeOrder({
       data: {
         sessionId,
         ...formData,
         notes: notesWithShipping,
+        shippingCost,
       }
     });
   };

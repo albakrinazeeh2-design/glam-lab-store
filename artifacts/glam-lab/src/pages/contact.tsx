@@ -43,7 +43,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-lg mb-1">رقم الهاتف / واتساب</h4>
-                  <a href="https://wa.me/970595306986" dir="ltr" className="text-muted-foreground hover:text-primary transition-colors">+970 595 306 986</a>
+                  <a href="https://wa.me/970597118273" dir="ltr" className="text-muted-foreground hover:text-primary transition-colors">+970 597 118 273</a>
                 </div>
               </div>
               
@@ -53,7 +53,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-lg mb-1">البريد الإلكتروني</h4>
-                  <a href="mailto:info@glamlab.com" className="text-muted-foreground hover:text-primary transition-colors">info@glamlab.com</a>
+                  <a href="mailto:glamlab@gmail.com" className="text-muted-foreground hover:text-primary transition-colors">glamlab@gmail.com</a>
                 </div>
               </div>
 
@@ -63,7 +63,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-lg mb-1">العنوان</h4>
-                  <p className="text-muted-foreground">فلسطين، الخليل<br />شارع السلام، عمارة الأندلس</p>
+                  <p className="text-muted-foreground">فلسطين - الخليل - رأس الجورة</p>
                 </div>
               </div>
             </div>

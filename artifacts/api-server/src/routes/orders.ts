@@ -11,6 +11,7 @@ router.get("/orders", async (req, res) => {
     res.json(orders.map((o) => ({
       ...o,
       total: Number(o.total),
+      shippingCost: Number(o.shippingCost ?? 0),
       createdAt: o.createdAt?.toISOString() ?? new Date().toISOString(),
     })));
   } catch (err) {
@@ -21,7 +22,7 @@ router.get("/orders", async (req, res) => {
 
 router.post("/orders", async (req, res) => {
   try {
-    const { sessionId, customerName, phone, address, notes } = req.body;
+    const { sessionId, customerName, phone, address, notes, shippingCost } = req.body;
     if (!sessionId || !customerName || !phone || !address) {
       res.status(400).json({ error: "sessionId, customerName, phone and address are required" });
       return;
@@ -45,15 +46,21 @@ router.post("/orders", async (req, res) => {
       res.status(400).json({ error: "Cart is empty" });
       return;
     }
-    const total = cartItems.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    const productTotal = cartItems.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0);
+    const shipping = Number(shippingCost) || 0;
+    const grandTotal = productTotal + shipping;
     const [order] = await db.insert(ordersTable).values({
       customerName, phone, address, notes: notes ?? null,
-      items: cartItems, total: String(total), status: "pending",
+      items: cartItems,
+      total: String(grandTotal),
+      shippingCost: String(shipping),
+      status: "pending",
     }).returning();
     await db.delete(cartItemsTable).where(eq(cartItemsTable.sessionId, sessionId));
     res.status(201).json({
       ...order,
       total: Number(order.total),
+      shippingCost: Number(order.shippingCost),
       createdAt: order.createdAt?.toISOString() ?? new Date().toISOString(),
     });
   } catch (err) {

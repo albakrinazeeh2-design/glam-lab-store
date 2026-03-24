@@ -10,6 +10,7 @@ export const ordersTable = pgTable("orders", {
   notes: text("notes"),
   items: json("items").notNull(),
   total: numeric("total", { precision: 10, scale: 2 }).notNull(),
+  shippingCost: numeric("shipping_cost", { precision: 10, scale: 2 }).notNull().default("0"),
   status: varchar("status", { length: 50 }).notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
 });
