@@ -55,7 +55,7 @@ const PRESET_COLORS = [
 const productSchema = z.object({
   name: z.string().min(2, "الاسم مطلوب"),
   description: z.string().optional(),
-  price: z.coerce.number().min(0.01, "السعر مطلوب"),
+  price: z.coerce.number().min(0).optional().or(z.literal("").transform(() => undefined)),
   originalPrice: z.coerce.number().optional().or(z.literal("").transform(() => undefined)),
   discountPercent: z.coerce.number().min(0).max(100).optional().or(z.literal("").transform(() => undefined)),
   imageUrl: z.string().min(1, "الصورة مطلوبة"),
@@ -210,7 +210,7 @@ export default function AdminProducts() {
     const payload = {
       name: data.name,
       description: data.description,
-      price: data.price,
+      price: data.price ?? 0,
       originalPrice: data.originalPrice || undefined,
       imageUrl: data.imageUrl,
       categoryId: data.categoryId,
@@ -391,7 +391,7 @@ export default function AdminProducts() {
                       <p className="text-[10px] text-muted-foreground">أدخل السعر الأصلي ثم نسبة الخصم لحساب السعر النهائي تلقائياً</p>
                     </div>
                     <div className="space-y-2">
-                      <label className="text-sm font-bold">السعر النهائي (₪) <span className="text-red-500">*</span></label>
+                      <label className="text-sm font-bold">السعر النهائي (₪) <span className="text-muted-foreground font-normal text-xs">(اختياري)</span></label>
                       <Input type="number" step="0.01" {...register("price")} placeholder="0.00" className="rounded-xl" dir="ltr" />
                       {errors.price && <p className="text-xs text-destructive">{errors.price.message}</p>}
                     </div>
